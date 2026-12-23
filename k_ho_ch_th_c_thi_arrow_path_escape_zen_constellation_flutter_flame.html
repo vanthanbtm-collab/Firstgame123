@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kế Hoạch Thực Thi: Arrow Path Escape — Zen Constellation (Flutter + Flame)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* Utilitarian · Technical & Product Execution Blueprint · Compact answer-first hero with inline spec bar · Competitor Gap & Differentiation → Core Loop & Monetization → Level Generation Algorithm (SVG) → Clean Architecture & Folder Tree (SVG) → Tech Stack 2026 → Full-Bleed M1 Pro 16GB/512GB Setup Band → 21-Day Execution Plan → ASO & Apple 4.3 Checklist → Starter Vibe-Code Prompt → Sources · Space Grotesk + Inter + JetBrains Mono · Deep Zen Slate (#0E1117) with Sky Cyan (#38BDF8 / #7DD3FC) & Starlight Amber (#F59E0B / #FCD34D) · 0px image radius · Single compact spec strip · Full-bleed M1 Pro hardware band · 2 geometric SVG architecture diagrams */
+
+:root {
+  --pad-x: clamp(24px, 9.5vw, 108px);
+  --paper: #0E1117;
+  --ink: #F8FAFC;
+  --ink2: #CBD5E1;
+  --mute: #94A3B8;
+  --hair: #263042;
+  --accent: #38BDF8;
+  --accent-text: #7DD3FC;
+  --accent-2: #F59E0B;
+  --accent-2-text: #FCD34D;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  padding: 56px var(--pad-x) 84px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+main {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 24px;
+}
+
+main > * {
+  grid-column: 1 / -1;
+}
+
+a {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--accent-2-text);
+}
+
+h1, h2 {
+  font-family: 'Space Grotesk', sans-serif;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+h1 {
+  font-size: clamp(38px, 4.4vw, 56px);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+  margin: 0 0 18px;
+  max-width: 24ch;
+}
+
+h2 {
+  font-size: clamp(24px, 2.4vw, 32px);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  font-weight: 700;
+  margin: 0 0 16px;
+}
+
+h3 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 600;
+  margin: 0 0 8px;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+p {
+  margin: 0 0 14px;
+  color: var(--ink2);
+  font-size: 16px;
+}
+
+.measure {
+  max-width: 68ch;
+}
+
+.deck {
+  font-size: clamp(17px, 1.5vw, 19.5px);
+  line-height: 1.55;
+  color: var(--ink2);
+  max-width: 68ch;
+  margin: 0 0 28px;
+}
+
+/* Utilitarian dense spacing */
+.sec-s {
+  margin-top: 68px;
+  padding-top: 28px;
+  border-top: 1px solid var(--hair);
+}
+
+/* Compact answer-first hero spec strip */
+.spec-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  padding: 20px 0 24px;
+  border-top: 2px solid var(--accent);
+  border-bottom: 1px solid var(--hair);
+}
+
+.spec-cell dt {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  color: var(--mute);
+  margin: 0 0 6px;
+}
+
+.spec-cell dd {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+  line-height: 1.25;
+}
+
+.spec-cell dd span {
+  display: block;
+  font-family: 'Inter', sans-serif;
+  font-size: 13.5px;
+  font-weight: 400;
+  color: var(--mute);
+  margin-top: 4px;
+}
+
+/* Multi-column open strips */
+.cols-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 36px;
+  margin-top: 24px;
+}
+
+.cols-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px 28px;
+  margin-top: 24px;
+}
+
+.col-item {
+  border-top: 1px solid var(--hair);
+  padding-top: 14px;
+}
+
+.col-item p {
+  font-size: 15px;
+}
+
+/* Open Tables (max 3) */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 22px 0 18px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+thead th {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent-text);
+  padding: 10px 14px 10px 0;
+  border-bottom: 2px solid var(--hair);
+  vertical-align: bottom;
+}
+
+tbody td {
+  padding: 13px 14px 13px 0;
+  border-bottom: 1px solid var(--hair);
+  vertical-align: top;
+  color: var(--ink2);
+}
+
+tbody td:first-child {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--accent-2-text);
+}
+
+code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13.5px;
+  color: var(--accent-text);
+}
+
+pre {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ink2);
+  margin: 18px 0;
+  padding: 18px 0 18px 20px;
+  border-left: 2px solid var(--accent);
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+
+/* Figures & Inline SVG */
+figure {
+  margin: 28px 0;
+  padding: 0;
+}
+
+.fig-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 19.5px;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0 0 14px;
+  max-width: 68ch;
+  text-wrap: pretty;
+}
+
+figcaption {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--mute);
+  margin-top: 10px;
+  max-width: 72ch;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.svg-node {
+  transition: opacity 0.15s ease;
+  cursor: pointer;
+}
+
+svg:hover .svg-node:not(:hover) {
+  opacity: 0.68;
+}
+
+/* Full-bleed Hardware Band (max 1) */
+.full-band {
+  margin-inline: calc(-1 * var(--pad-x));
+  padding: 48px var(--pad-x);
+  margin-top: 68px;
+  background: #161D2B;
+  border-top: 1px solid #2D3B52;
+  border-bottom: 1px solid #2D3B52;
+  grid-column: 1 / -1;
+}
+
+.full-band h2 {
+  color: #FFFFFF;
+}
+
+.full-band .col-item {
+  border-top-color: #2D3B52;
+}
+
+/* Lists */
+ul.clean-list {
+  margin: 12px 0 0;
+  padding-left: 20px;
+  color: var(--ink2);
+}
+
+ul.clean-list li {
+  margin-bottom: 9px;
+  font-size: 15px;
+}
+
+ol.numbered-list {
+  list-style: none;
+  padding: 0;
+  margin: 20px 0 0;
+  counter-reset: step;
+}
+
+ol.numbered-list li {
+  counter-increment: step;
+  position: relative;
+  padding: 16px 0 16px 48px;
+  border-top: 1px solid var(--hair);
+}
+
+ol.numbered-list li::before {
+  content: "0" counter(step);
+  position: absolute;
+  left: 0;
+  top: 15px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--accent-2-text);
+}
+
+/* Pull Quote */
+.pull-quote {
+  margin: 48px 0 12px;
+  padding: 20px 0 20px 24px;
+  border-left: 3px solid var(--accent-2);
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(20px, 2vw, 26px);
+  line-height: 1.35;
+  color: var(--ink);
+  max-width: 52ch;
+}
+
+.pull-quote cite {
+  display: block;
+  margin-top: 10px;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  font-style: normal;
+  color: var(--mute);
+}
+
+/* Sources */
+ol.sources {
+  padding-left: 22px;
+  margin: 16px 0 0;
+  columns: 2;
+  column-gap: 36px;
+}
+
+ol.sources li {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--mute);
+  margin-bottom: 8px;
+  break-inside: avoid;
+}
+
+@media screen and (max-width: 900px) {
+  .spec-strip, .cols-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  ol.sources {
+    columns: 1;
+  }
+}
+
+@media screen and (max-width: 640px) {
+  .spec-strip, .cols-2, .cols-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  @page { size: A4; margin: 12mm 8mm; background: var(--paper, #fff); }
+  :root { --pad-x: 4mm; }
+  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0 !important; padding: 0 var(--pad-x) !important; }
+  *:not(.img-wrap) { overflow: visible !important; }
+  * { white-space: normal !important; }
+  section, .sec, .sec-s { margin-top: 32px !important; }
+  table { display: table !important; width: 100% !important; max-width: 100% !important; table-layout: auto !important; border-collapse: collapse; font-size: 12px; }
+  thead { display: table-header-group; }
+  tfoot { display: table-row-group; }
+  th, td { overflow-wrap: break-word; padding: 6px 8px !important; }
+  img, svg { max-width: 100% !important; max-height: 185mm; height: auto; }
+  pre, code { white-space: pre-wrap !important; overflow-wrap: break-word; }
+  tr, li, dt, dd, img, svg, figure, blockquote, pre, article, section > div > div, section > div:has(> h2:last-child, > h3:last-child) { break-inside: avoid; }
+  h1, h2, h3, h4, h5, h6, dt, :first-child:has(+ h2, + h3, + h4) { break-after: avoid; break-inside: avoid; }
+  p { orphans: 3; widows: 3; }
+  main > :last-child, section:last-child, ol:last-child, ul:last-child, li:last-child { margin-bottom: 0 !important; }
+  .spec-strip, .cols-2, .cols-3 { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<main>
+
+  <!-- HERO -->
+  <header>
+    <h1>Kế hoạch thực thi: Arrow Path Escape — Zen Constellation</h1>
+    <p class="deck">Bản thiết kế đầy đủ từ phân tích đối thủ thực tế tháng 12/2026, cơ chế tạo khác biệt vượt luật Apple 4.3, thuật toán sinh 5.000 màn chơi không deadlock, kiến trúc Flutter + Flame đến cấu hình tối ưu cho MacBook Pro 16" M1 Pro (16GB RAM / 512GB SSD).</p>
+
+    <dl class="spec-strip">
+      <div class="spec-cell">
+        <dt>Định vị sản phẩm</dt>
+        <dd>Zen Dark-Mode<span>Chòm sao &amp; Bản đồ tối giản, không đếm ngược</span></dd>
+      </div>
+      <div class="spec-cell">
+        <dt>Thị trường mục tiêu</dt>
+        <dd>Tier-1 (Mỹ / EU)<span>English-first · eCPM $20–$28 RV</span></dd>
+      </div>
+      <div class="spec-cell">
+        <dt>Tech Stack</dt>
+        <dd>Flutter + Flame<span>AdMob + RevenueCat + Firebase</span></dd>
+      </div>
+      <div class="spec-cell">
+        <dt>Lộ trình MVP</dt>
+        <dd>21 ngày<span>5.000 màn tự sinh · 2 nền tảng</span></dd>
+      </div>
+    </dl>
+  </header>
+
+  <!-- SECTION 1: COMPETITOR TEARDOWN & DIFFERENTIATION -->
+  <section class="sec-s">
+    <h2>Phân tích đối thủ thực tế (12/2026) &amp; 4 đòn tạo khác biệt</h2>
+    <p class="measure">Dòng game rút mũi tên đang cực nóng: <em>Maze Out!</em> của Grand Games vừa biến khung game này thành cỗ máy kiếm <strong>~$90K–$100K/ngày</strong> nhờ kẹp IAP (<a href="https://lancaric.substack.com/p/brutally-honest-236-by-matej-lancaric" target="_blank" rel="noopener noreferrer">Matej Lancaric, 11/2026</a>), còn <em>Arrow Puzzle</em> của Easybrain đứng <strong>#4 Top Free Puzzle</strong>. Đọc kỹ các đánh giá 1–3 sao mới nhất tháng 12/2026 trên Google Play của các ông lớn này để lộ ra đúng 4 điểm đau mà một solo dev có thể đánh thắng ngay.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Đối thủ dẫn đầu</th>
+            <th>Điểm mạnh đang giữ chân người chơi</th>
+            <th>Điểm yếu bị người chơi chửi (12/2026)</th>
+            <th>Cách game của bạn tạo khác biệt</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><a href="https://play.google.com/store/apps/details?id=com.easybrain.arrow.puzzle.game" target="_blank" rel="noopener noreferrer">Arrow Puzzle</a><br><span style="font-weight:400;color:var(--mute);font-size:13px;">Easybrain · 4.6–4.8★</span></td>
+            <td>Không đồng hồ đếm ngược, có Daily Challenge + cúp tháng, giao diện sạch.</td>
+            <td><strong>Bức tường ads từ màn 19</strong> (hết mỗi màn dính clip Temu 2 phút); <strong>banner đáy gây lag</strong>; chạm nhầm mũi tên sát nhau làm mất tim; tự động zoom khó chịu.</td>
+            <td><strong>Bỏ hẳn Banner khi chơi</strong> (hết lag 100%). Chỉ hiện Interstitial tối đa 1 lần / 3–4 màn. Có cơ chế chạm giữ xem trước mũi tên (cancel được nếu kéo tay ra).</td>
+          </tr>
+          <tr>
+            <td><a href="https://play.google.com/store/apps/details?id=com.ecffri.arrows" target="_blank" rel="noopener noreferrer">Arrows – Puzzle Escape</a><br><span style="font-weight:400;color:var(--mute);font-size:13px;">Lessmore · 4.7★</span></td>
+            <td>Độ khó vừa tay, thả 2 mũi tên cắt nhau cùng lúc không bị tính va chạm, không timer.</td>
+            <td>Bị lỗi kẹt màn hình không sang màn mới; nút gợi ý thỉnh thoảng bị đơ; đồ họa lưới trắng đơn điệu, không có động lực sưu tầm dài hạn.</td>
+            <td><strong>Giao diện OLED Zen Dark-Mode:</strong> Mỗi màn giải xong sẽ thắp sáng một <strong>Chòm sao (Constellation)</strong> hoặc Địa danh nổi tiếng và lưu vào <strong>Star Atlas</strong>.</td>
+          </tr>
+          <tr>
+            <td><a href="https://lancaric.substack.com/p/brutally-honest-236-by-matej-lancaric" target="_blank" rel="noopener noreferrer">Maze Out!</a><br><span style="font-weight:400;color:var(--mute);font-size:13px;">Grand Games · ~$90K/ngày</span></td>
+            <td>Chuyển đổi cực tốt sang Hybrid IAP (bán booster, mạng, gỡ ads) với độ khó có cao trào.</td>
+            <td>Thiết kế ép người chơi mua booster ở các màn khó (pay-to-win feeling), quảng cáo từ đối thủ chen kín kết quả tìm kiếm Store.</td>
+            <td><strong>Công bằng cho người chơi F2P:</strong> Mọi màn 100% giải được không cần booster; Rewarded Video đóng vai trò trợ giúp tự nguyện + gói <strong>Zen Pass $3.99</strong> bỏ toàn bộ Interstitial.</td>
+          </tr>
+          <tr>
+            <td><a href="https://arrowescape.io/" target="_blank" rel="noopener noreferrer">Arrow Escape (Web)</a><br><span style="font-weight:400;color:var(--mute);font-size:13px;">100 màn + Endless</span></td>
+            <td>Luật nhân đạo hay: <strong>bấm nhầm cùng 1 mũi tên bị chặn 2 lần không mất thêm tim</strong>.</td>
+            <td>Bắt đầu có đồng hồ đếm ngược từ màn 2 (gây áp lực); chỉ lưu tiến độ cục bộ trên trình duyệt.</td>
+            <td>Học ngay <strong>luật tha thứ khi bấm lặp cùng 1 mũi tên</strong>, giữ nguyên tinh thần <strong>No Timer</strong> xuyên suốt 5.000 màn và thêm <strong>Daily Constellation</strong> kéo streak.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="cols-2">
+      <div class="col-item">
+        <h3>Tại sao chủ đề "Chòm sao &amp; Bản đồ" vượt qua luật Apple 4.3?</h3>
+        <p>Từ 6/2026, Apple từ chối hàng loạt game puzzle lưới trắng na ná nhau theo điều khoản 4.3 (Spam/Copycat). Khi mỗi bàn chơi là một <strong>mặt nạ hình học (Shape Mask)</strong> — ví dụ chòm sao Lạp Hộ (Orion), Tháp Eiffel, Cá voi, Bản đồ Nhật Bản — và lúc rút hết mũi tên, các ngôi sao nối lại phát sáng kèm tên &amp; 1 dòng sự thật thú vị vào bộ sưu tập <strong>Star Atlas</strong>, sản phẩm của bạn mang trải nghiệm nghệ thuật hoàn toàn riêng biệt.</p>
+      </div>
+      <div class="col-item">
+        <h3>Trải nghiệm "Chạm đâu trúng đó" (Zero Accidental Tap)</h3>
+        <p>Nỗi ức chế lớn nhất ở <em>Arrow Puzzle</em> là bấm nhầm mũi tên sát nhau rồi mất tim. Trong bản Flutter + Flame của bạn: (1) dùng <code>onTapDown</code> để tô sáng mũi tên đang chạm kèm tia laser mờ xem hướng đi, chỉ thực thi rút mũi tên ở <code>onTapUp</code> nếu ngón tay chưa trượt ra ngoài; (2) cho phép thả nhiều mũi tên hợp lệ liên tiếp mà không tính va chạm giữa các mũi tên đang bay ra ngoài.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: CORE LOOP & MONETIZATION -->
+  <section class="sec-s">
+    <h2>Vòng lặp chơi (Core Loop) &amp; Thiết kế gắn quảng cáo tối ưu eCPM</h2>
+    <p class="measure">Mục tiêu là giữ tỷ lệ quay lại ngày 7 (D7) trên <strong>12–15%</strong> để mỗi người chơi Tier-1 tạo ra <strong>$0.08–$0.14 ARPDAU</strong>. Thay vì nhồi nhét Banner gây giật lag, bạn tập trung vào <strong>4 điểm Rewarded Video tự nhiên</strong> và <strong>1 gói IAP gọn nhẹ</strong>.</p>
+
+    <div class="cols-3">
+      <div class="col-item">
+        <h3>Rewarded Video (Chủ lực ~65% doanh thu)</h3>
+        <ul class="clean-list">
+          <li><strong>Gợi ý nước đi tối ưu (Smart Hint):</strong> Tô sáng mũi tên mở khóa được nhiều mũi tên nhất ở đợt hiện tại.</li>
+          <li><strong>Phá 1 mũi tên khóa (Star Break):</strong> Bắn tan bất kỳ 1 mũi tên nào đang chắn đường — cứu cánh cực mạnh ở màn khó.</li>
+          <li><strong>Hồi đầy 3 tim (Restore Hearts):</strong> Khi bấm nhầm hết 3 tim trong màn, xem 1 RV để chơi tiếp ngay không mất tiến độ.</li>
+          <li><strong>Mở khóa Chòm sao ngày cũ (Archive):</strong> Cho phép chơi bù các màn Daily Constellation đã bỏ lỡ để giữ chuỗi streak.</li>
+        </ul>
+      </div>
+      <div class="col-item">
+        <h3>Interstitial (Phụ trợ ~25% doanh thu)</h3>
+        <ul class="clean-list">
+          <li><strong>Màn 1 đến màn 5:</strong> 0 quảng cáo ép buộc (tuyệt đối để người chơi mê game trước).</li>
+          <li><strong>Từ màn 6 trở đi:</strong> Tối đa <strong>1 Interstitial sau mỗi 3–4 màn</strong>, kèm bộ đếm thời gian tối thiểu <strong>90 giây</strong> giữa hai lần hiển thị.</li>
+          <li><strong>Không dùng Banner khi chơi:</strong> Giữ màn hình tối giản tuyệt đối, 60fps mượt và không bị bấm nhầm quảng cáo (tránh lỗi Invalid Traffic của AdMob).</li>
+        </ul>
+      </div>
+      <div class="col-item">
+        <h3>Hybrid IAP (~10–25% doanh thu thêm)</h3>
+        <ul class="clean-list">
+          <li><strong>Zen Pass — Remove Ads ($3.99 mua 1 lần):</strong> Tắt vĩnh viễn toàn bộ Interstitial; vẫn giữ nguyên nút Rewarded Video tự chọn nếu người chơi muốn lấy thêm Hint.</li>
+          <li><strong>Gói Starlight Bundle ($1.99):</strong> 10 Star Break + 10 Smart Hint cho người ngại xem video.</li>
+          <li><strong>Lưu ý phí 15%:</strong> Đăng ký ngay Apple &amp; Google Small Business Program trước khi bật IAP; quản lý trạng thái bằng <strong>RevenueCat</strong>.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: LEVEL GENERATOR & SOLVER ALGORITHM (SVG DIAGRAM 1) -->
+  <section class="sec-s">
+    <h2>Thuật toán sinh 5.000 màn chơi không lỗi (100% giải được)</h2>
+    <p class="measure">Sai lầm phổ biến khi vibe code game puzzle (như case <em>Arrow Rush</em> trên Reddit) là để AI đặt mũi tên ngẫu nhiên dẫn đến <strong>vòng lặp khóa chết (deadlock)</strong> — hai mũi tên chĩa đầu vào nhau khiến màn chơi vô nghiệm. Giải pháp chuẩn toán học là xây dựng đồ thị phụ thuộc có hướng (DAG) và kiểm chứng bằng <strong>Thuật toán sắp xếp Topo của Kahn (Kahn's Topological Sort)</strong>.</p>
+
+    <figure>
+      <p class="fig-title">Quy trình 4 bước biến bất kỳ hình dáng Chòm sao/Bản đồ nào thành màn chơi 100% giải được</p>
+      <svg viewBox="0 0 700 240" role="img" aria-label="Sơ đồ 4 bước sinh màn chơi Arrow Path Escape không deadlock">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#38BDF8"/>
+          </marker>
+        </defs>
+
+        <!-- Step 1 -->
+        <g class="svg-node">
+          <title>Bước 1: Áp mặt nạ lưới 2D (Chòm sao, Địa danh, Icon) quy định các ô hợp lệ</title>
+          <rect x="8" y="34" width="150" height="148" rx="6" fill="#161D2B" stroke="#38BDF8" stroke-width="1.5"/>
+          <text x="22" y="60" font-family="JetBrains Mono, monospace" font-size="12.5" fill="#7DD3FC">01 · SHAPE MASK</text>
+          <text x="22" y="86" font-family="Space Grotesk, sans-serif" font-size="15.5" font-weight="700" fill="#F8FAFC">Mặt nạ hình học</text>
+          <text x="22" y="110" font-family="Inter, sans-serif" font-size="13" fill="#CBD5E1">Lưới N×M từ 8×8</text>
+          <text x="22" y="128" font-family="Inter, sans-serif" font-size="13" fill="#CBD5E1">đến 28×36 theo hình</text>
+          <text x="22" y="146" font-family="Inter, sans-serif" font-size="13" fill="#CBD5E1">chòm sao / bản đồ.</text>
+          <text x="22" y="168" font-family="JetBrains Mono, monospace" font-size="12" fill="#94A3B8">Seed: FNV-1a</text>
+        </g>
+
+        <line x1="158" y1="108" x2="184" y2="108" stroke="#38BDF8" stroke-width="2" marker-end="url(#arr)"/>
+
+        <!-- Step 2 -->
+        <g class="svg-node">
+          <title>Bước 2: Đặt mũi tên (1 ô hoặc đường gấp khúc) kèm kiểm tra không tạo chu trình khóa chéo</title>
+          <rect x="188" y="34" width="154" height="148" rx="6" fill="#161D2B" stroke="#38BDF8" stroke-width="1.5"/>
+          <text x="202" y="60" font-family="JetBrains Mono, monospace" font-size="12.5" fill="#7DD3FC">02 · ACYCLIC FILL</text>
+          <text x="202" y="86" font-family="Space Grotesk, sans-serif" font-size="15.5" font-weight="700" fill="#F8FAFC">Xếp mũi tên DAG</text>
+          <text x="202" y="110" font-family="Inter, sans-serif" font-size="13" fill="#CBD5E1">Đặt từng mũi tên</text>
+          <text x="202" y="128" font-family="Inter, sans-serif" font-size="13" fill="#CBD5E1">4 hướng; loại bỏ</text>
+          <text x="202" y="146" font-family="Inter, sans-serif" font-size="13" fill="#CBD5E1">hướng gây vòng lặp</text>
+          <text x="202" y="164" font-family="Inter, sans-serif" font-size="13" fill="#CBD5E1">khóa nhau (A↔B).</text>
+        </g>
+
+        <line x1="342" y1="108" x2="368" y2="108" stroke="#38BDF8" stroke-width="2" marker-end="url(#arr)"/>
+
+        <!-- Step 3 -->
+        <g class="svg-node">
+          <title>Bước 3: Chạy bộ giải Kahn Topological Sort mô phỏng rút toàn bộ mũi tên ra khỏi bàn</title>
+          <rect x="372" y="34" width="154" height="148" rx="6" fill="#161D2B" stroke="#F59E0B" stroke-width="1.5"/>
+          <text x="386" y="60" font-family="JetBrains Mono, monospace" font-size="12.5" fill="#FCD34D">03 · KAHN SOLVER</text>
+          <text x="386" y="86" font-family="Space Grotesk, sans-serif" font-size="15.5" font-weight="700" fill="#F8FAFC">Kiểm chứng giải</text>
+          <text x="386" y="110" font-family="Inter, sans-serif" font-size="13" fill="#CBD5E1">Bóc từng đợt (wave)</text>
+          <text x="386" y="128" font-family="Inter, sans-serif" font-size="13" fill="#CBD5E1">mũi tên không bị</text>
+          <text x="386" y="146" font-family="Inter, sans-serif" font-size="13" fill="#CBD5E1">chắn. Đạt 100% mới</text>
+          <text x="386" y="164" font-family="Inter, sans-serif" font-size="13" fill="#CBD5E1">duyệt qua bàn chơi.</text>
+        </g>
+
+        <line x1="526" y1="108" x2="552" y2="108" stroke="#38BDF8" stroke-width="2" marker-end="url(#arr)"/>
+
+        <!-- Step 4 -->
+        <g class="svg-node">
+          <title>Bước 4: Chấm điểm độ khó theo số đợt (Wave Depth) và số mũi tên mở màn (Openers)</title>
+          <rect x="556" y="34" width="136" height="148" rx="6" fill="#161D2B" stroke="#38BDF8" stroke-width="1.5"/>
+          <text x="570" y="60" font-family="JetBrains Mono, monospace" font-size="12.5" fill="#7DD3FC">04 · SCORING</text>
+          <text x="570" y="86" font-family="Space Grotesk, sans-serif" font-size="15.5" font-weight="700" fill="#F8FAFC">Phân bậc độ khó</text>
+          <text x="570" y="110" font-family="Inter, sans-serif" font-size="13" fill="#CBD5E1">Dễ: 5–8 cửa mở.</text>
+          <text x="570" y="128" font-family="Inter, sans-serif" font-size="13" fill="#CBD5E1">Khó (màn chia 10):</text>
+          <text x="570" y="146" font-family="Inter, sans-serif" font-size="13" fill="#CBD5E1">1–2 cửa mở &amp; độ</text>
+          <text x="570" y="164" font-family="Inter, sans-serif" font-size="13" fill="#CBD5E1">sâu ≥ 18 đợt.</text>
+        </g>
+
+        <!-- Feedback loop arrow -->
+        <path d="M 449 182 L 449 216 L 265 216 L 265 186" fill="none" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="4,4" marker-end="url(#arr)"/>
+        <text x="357" y="232" font-family="JetBrains Mono, monospace" font-size="12" fill="#FCD34D" text-anchor="middle">Nếu deadlock hoặc quá dễ → đổi seed &amp; sinh lại (&lt; 2ms)</text>
+      </svg>
+      <figcaption>Toàn bộ 5.000 màn chơi chỉ cần lưu dưới dạng danh sách số nguyên <code>seed</code> (nặng chưa tới 50KB) thay vì nhúng hàng ngàn file JSON cồng kềnh, đồng thời chạy unit test kiểm chứng tự động 100% trước khi build.</figcaption>
+    </figure>
+  </section>
+
+  <!-- SECTION 4: ARCHITECTURE & TECH STACK -->
+  <section class="sec-s">
+    <h2>Kiến trúc mã nguồn &amp; Tech Stack Flutter + Flame chuẩn 2026</h2>
+    <p class="measure">Bí quyết lớn nhất từ kinh nghiệm thực chiến trên nhóm <em>Vibe Coding Việt Nam</em>: <strong>tách tuyệt đối phần lõi logic (<code>game_core</code>) bằng Dart thuần không dính bất kỳ dòng UI hay Flame nào</strong>. Nhờ vậy, Claude Code / Cursor có thể tự chạy <code>dart test</code> kiểm tra 200+ test case trong 2 giây mà không cần mở máy ảo.</p>
+
+    <figure>
+      <p class="fig-title">Tách 4 lớp độc lập giúp AI vibe-code chính xác và không làm hỏng logic khi sửa giao diện</p>
+      <svg viewBox="0 0 700 220" role="img" aria-label="Sơ đồ kiến trúc 4 lớp Flutter và Flame">
+        <!-- Layer 1 -->
+        <g class="svg-node">
+          <title>Lớp 1: Pure Dart Core — không import Flutter/Flame, chứa Grid, Solver, Seed RNG, Unit Tests</title>
+          <rect x="8" y="16" width="684" height="44" rx="5" fill="#161D2B" stroke="#38BDF8" stroke-width="1.5"/>
+          <text x="24" y="43" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="600" fill="#7DD3FC">lib/game_core/ (Dart thuần)</text>
+          <text x="278" y="43" font-family="Inter, sans-serif" font-size="13.5" fill="#CBD5E1">GridModel · KahnSolver · SeedGenerator · HintRanker · 200+ dart test</text>
+        </g>
+        <!-- Layer 2 -->
+        <g class="svg-node">
+          <title>Lớp 2: Flame Canvas Engine — vẽ lưới, hiệu ứng bay mũi tên, phát sáng chòm sao, pinch zoom</title>
+          <rect x="8" y="72" width="684" height="44" rx="5" fill="#161D2B" stroke="#38BDF8" stroke-width="1.5"/>
+          <text x="24" y="99" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="600" fill="#7DD3FC">lib/game_engine/ (Flame 2D)</text>
+          <text x="278" y="99" font-family="Inter, sans-serif" font-size="13.5" fill="#CBD5E1">ArrowComponent · ConstellationGlow · CameraPinchPan · TapPreview</text>
+        </g>
+        <!-- Layer 3 -->
+        <g class="svg-node">
+          <title>Lớp 3: Flutter UI Overlay — HUD tối giản, Star Atlas, Daily Calendar, Settings, Haptics/SFX</title>
+          <rect x="8" y="128" width="684" height="44" rx="5" fill="#161D2B" stroke="#64748B" stroke-width="1.5"/>
+          <text x="24" y="155" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="600" fill="#F8FAFC">lib/ui/ (Flutter Widgets)</text>
+          <text x="278" y="155" font-family="Inter, sans-serif" font-size="13.5" fill="#CBD5E1">ZenHudOverlay · StarAtlasGallery · DailyStreakModal · AudioController</text>
+        </g>
+        <!-- Layer 4 -->
+        <g class="svg-node">
+          <title>Lớp 4: Services &amp; Monetization — AdMob, RevenueCat IAP, Firebase Analytics, Save cục bộ</title>
+          <rect x="8" y="184" width="684" height="44" rx="5" fill="#161D2B" stroke="#F59E0B" stroke-width="1.5"/>
+          <text x="24" y="211" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="600" fill="#FCD34D">lib/services/ (Monetization)</text>
+          <text x="278" y="211" font-family="Inter, sans-serif" font-size="13.5" fill="#CBD5E1">AdService (Guard Test ID) · RevenueCatService · FirebaseTracker · Hive/Prefs</text>
+        </g>
+      </svg>
+      <figcaption>Mỗi lớp giao tiếp qua trạng thái gọn nhẹ (Riverpod hoặc ValueNotifier), tránh việc AI sửa hiệu ứng hình ảnh làm vỡ thuật toán kiểm tra đường đi.</figcaption>
+    </figure>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Thành phần</th>
+            <th>Công nghệ / Package khuyên dùng (2026)</th>
+            <th>Lý do chọn &amp; Lưu ý triển khai</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Engine &amp; UI</td>
+            <td><code>flutter</code> (stable) + <code>flame</code></td>
+            <td>Biên dịch native ARM64 (Impeller) chạy mượt 60fps trên cả iOS/Android, không bị từ chối kiểu WebView 4.2.</td>
+          </tr>
+          <tr>
+            <td>Quảng cáo (Ads)</td>
+            <td><code>google_mobile_ads</code> (giai đoạn 1)<br>→ nâng cấp <code>applovin_max</code> khi &gt;50K imps/tháng</td>
+            <td>Tạo file <code>ad_config.dart</code> đọc biến môi trường <code>--dart-define=PROD_ADS=true</code>; viết script build tự dừng nếu build release mà vẫn dính Test ID (<a href="https://docs.flutter.dev/cookbook/plugins/google-mobile-ads" target="_blank" rel="noopener noreferrer">Flutter Docs</a>).</td>
+          </tr>
+          <tr>
+            <td>Mua trong app (IAP)</td>
+            <td><code>purchases_flutter</code> (RevenueCat)</td>
+            <td>Xử lý trọn gói xác thực hóa đơn iOS/Android, khôi phục gói <em>Remove Ads</em> khi đổi máy, miễn phí dưới $2,500 MTR.</td>
+          </tr>
+          <tr>
+            <td>Đo lường &amp; Lỗi</td>
+            <td><code>firebase_analytics</code> + <code>firebase_crashlytics</code></td>
+            <td>Bắt buộc log các sự kiện: <code>level_start</code>, <code>level_complete</code>, <code>level_fail</code>, <code>rv_offered</code>, <code>rv_completed</code> để biết màn nào người chơi hay bỏ cuộc.</td>
+          </tr>
+          <tr>
+            <td>Âm thanh &amp; Rung</td>
+            <td><code>flame_audio</code> + <code>HapticFeedback</code> (có sẵn)</td>
+            <td>Cảm giác "đã tay" của game Zen đến từ âm thanh gõ gỗ/chuông nhẹ (nhạc cụ pentatonic tăng dần cao độ khi rút liên tiếp) + rung nhẹ <code>lightImpact()</code>.</td>
+          </tr>
+          <tr>
+            <td>Lưu tiến độ</td>
+            <td><code>shared_preferences</code> (hoặc <code>hive_ce</code>)</td>
+            <td>Chơi 100% offline không cần backend hay đăng nhập (né luôn yêu cầu bắt buộc Sign in with Apple / Account Deletion của điều khoản 5.1.1(v)).</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- FULL-BLEED BAND: MACBOOK PRO M1 PRO 16GB / 512GB SETUP -->
+  <section class="full-band">
+    <h2>Tối ưu môi trường code cho MacBook Pro 16" M1 Pro (16GB RAM / 512GB SSD)</h2>
+    <p class="measure">Chip M1 Pro biên dịch Flutter, Xcode và Gradle cực nhanh, nhưng <strong>16GB RAM và 512GB SSD</strong> sẽ nhanh chóng bị đầy nghẽn nếu bạn cài máy ảo bừa bãi. Thiết lập theo 3 nguyên tắc dưới đây để máy luôn mát, còn dư trên 150GB ổ cứng và chạy AI vibe coding mượt mà.</p>
+
+    <div class="cols-3">
+      <div class="col-item">
+        <h3>1. Tiết kiệm 25GB SSD &amp; 6GB RAM</h3>
+        <p><strong>Không dùng Android Emulator</strong> khi đã có điện thoại Android cắm cáp USB (hoặc chỉ tạo đúng 1 AVD nhỏ khi cần chụp ảnh màn hình Store). Cài <code>Xcode</code> cho iOS Simulator (nhẹ và tối ưu cực tốt cho Apple Silicon) + cài Android SDK qua <code>cmdline-tools</code> thay vì mở Android Studio thường trực.</p>
+      </div>
+      <div class="col-item">
+        <h3>2. Quy trình Vibe Coding nhẹ máy</h3>
+        <p>Chạy <strong>Cursor hoặc VS Code + Claude Code CLI</strong> trực tiếp trong Terminal. Luôn test phần logic bằng <code>dart test</code> trước (tốn 0MB RAM máy ảo), sau đó mới chạy <code>flutter run</code> trên 1 iOS Simulator duy nhất hoặc điện thoại thật cắm dây.</p>
+      </div>
+      <div class="col-item">
+        <h3>3. Lệnh dọn ổ cứng định kỳ (512GB)</h3>
+        <p>Xcode và Gradle âm thầm phình 30–50GB sau vài tuần build. Mỗi cuối tuần chạy nhanh 3 lệnh dọn sạch cache: <code>flutter clean</code>, <code>rm -rf ~/Library/Developer/Xcode/DerivedData/*</code> và <code>xcrun simctl delete unavailable</code>.</p>
+      </div>
+    </div>
+
+    <pre># Kiểm tra nhanh môi trường chuẩn trên macOS Apple Silicon (M1 Pro)
+brew install --cask flutter
+sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer
+flutter doctor -v
+
+# Tạo dự án sạch và cài bộ thư viện lõi 2026
+flutter create --org com.zenstudio --platforms=ios,android star_arrow_escape
+cd star_arrow_escape
+flutter pub add flame flame_audio google_mobile_ads purchases_flutter firebase_core firebase_analytics shared_preferences</pre>
+  </section>
+
+  <!-- SECTION 5: 21-DAY EXECUTION PLAN -->
+  <section class="sec-s">
+    <h2>Lộ trình thực thi chi tiết 21 ngày (Từ dòng code đầu tiên đến Store)</h2>
+    <p class="measure">Chia gọn thành 3 tuần nước rút, mỗi giai đoạn đều có tiêu chí nghiệm thu rõ ràng để bạn không bị sa đà vào việc chỉnh sửa vô tận.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Giai đoạn</th>
+            <th>Hạng mục thực hiện cụ thể</th>
+            <th>Sản phẩm đầu ra (Nghiệm thu)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Ngày 1–3<br><span class="num">Lõi thuật toán</span></td>
+            <td>Cài môi trường trên M1 Pro. Vibe code <code>lib/game_core/</code>: thiết kế bộ mặt nạ 30 hình chòm sao/địa danh ban đầu, thuật toán đặt mũi tên DAG, bộ giải Kahn và chấm điểm độ khó.</td>
+            <td>Chạy <code>dart test</code> vượt qua 100% bài test cho 5.000 seed không deadlock trong &lt;3 giây.</td>
+          </tr>
+          <tr>
+            <td>Ngày 4–7<br><span class="num">Cảm giác chơi</span></td>
+            <td>Dựng màn chơi trên Flame Canvas: nền OLED tối (<code>#0B0F19</code>), mũi tên bo góc tối giản, hiệu ứng chạm giữ xem trước đường đi, rút mũi tên mượt + âm thanh pentatonic + rung haptic.</td>
+            <td>Chơi thử mượt 60fps trên iPhone/Android thật; bấm nhầm không bị lag hay ức chế.</td>
+          </tr>
+          <tr>
+            <td>Ngày 8–11<br><span class="num">Khác biệt hóa</span></td>
+            <td>Hoàn thiện hiệu ứng <strong>thắp sáng Chòm sao</strong> khi giải xong màn, phòng trưng bày <strong>Star Atlas</strong>, lịch <strong>Daily Constellation</strong> (tính streak) và cơ chế 3 tim (không mất thêm tim khi bấm lặp cùng 1 mũi tên).</td>
+            <td>Bản chơi hoàn chỉnh không quảng cáo; gửi cho 5 người bạn test xem họ chơi liên tục được mấy màn.</td>
+          </tr>
+          <tr>
+            <td>Ngày 12–15<br><span class="num">Ads &amp; IAP</span></td>
+            <td>Tích hợp AdMob (4 điểm Rewarded Video + Interstitial có khóa tần suất 90s), cài gói <em>Zen Pass $3.99</em> qua RevenueCat, gắn Firebase Analytics &amp; Crashlytics, thiết lập EU GDPR (UMP consent).</td>
+            <td>Test đầy đủ luồng xem Test Ad nhận thưởng, mua thử Sandbox IAP và kiểm tra sự kiện trên Firebase DebugView.</td>
+          </tr>
+          <tr>
+            <td>Ngày 16–18<br><span class="num">Closed Test &amp; ASO</span></td>
+            <td>Tạo tài khoản Google Play ($25) &amp; Apple Developer ($99/năm). Đẩy bản Android lên Closed Testing và tuyển sẵn 18–20 tester từ nhóm Facebook indie VN (để chạy đủ 14 ngày). Thiết kế Icon tối giản + 6 ảnh chụp màn hình tiếng Anh.</td>
+            <td>Bắt đầu chạy đồng hồ 14 ngày của Google Play; chuẩn bị sẵn trang web nhỏ chứa <code>app-ads.txt</code> và Privacy Policy (deploy miễn phí trên Cloudflare Pages/Vercel).</td>
+          </tr>
+          <tr>
+            <td>Ngày 19–21<br><span class="num">Ra mắt &amp; Kéo tải</span></td>
+            <td>Gửi bản iOS lên Apple App Store Review (có sẵn bản iOS ra trước trong lúc chờ Android đủ 14 ngày). Quay 10 clip ngắn 8–12 giây quay cảnh giải 1 chòm sao sáng rực đăng lên TikTok, Reels, YouTube Shorts và Reddit <code>r/iosgaming</code>.</td>
+            <td>Game live trên App Store; theo dõi sát chỉ số D1, thời lượng phiên và tỷ lệ bấm Rewarded Video trên Firebase.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 6: ASO & STARTER PROMPT -->
+  <section class="sec-s">
+    <h2>Chiến lược ASO Tier-1 &amp; Prompt khởi tạo cho Claude Code / Cursor</h2>
+    <p class="measure">Trên App Store và Google Play, lưu lượng tìm kiếm tự nhiên (ASO) quyết định 80–90% lượt tải ban đầu của solo dev (như case game vật lý tăng gấp 3 lượt tải chỉ nhờ sửa ASO trên Reddit). Đặt tên rõ từ khóa ngách ngay từ ngày đầu:</p>
+
+    <div class="cols-2">
+      <div class="col-item">
+        <h3>Gợi ý Tên App &amp; Từ khóa Tier-1 (Tiếng Anh)</h3>
+        <ul class="clean-list">
+          <li><strong>App Name (≤30 ký tự):</strong> <code>StarPath: Arrow Escape</code> hoặc <code>Astral Arrows: Zen Puzzle</code></li>
+          <li><strong>iOS Subtitle (≤30 ký tự):</strong> <code>Constellation Logic · No Timer</code></li>
+          <li><strong>Từ khóa vàng cần rải:</strong> <em>arrow escape, tap away puzzle, zen logic game, no timer puzzle, constellation puzzle, offline brain game, relaxing dark mode puzzle</em>.</li>
+          <li><strong>Screenshot 1–2:</strong> Đặt ngay câu móc giải quyết điểm đau đối thủ: <em>"No Timer. No Banner Lag. Pure Zen Logic."</em></li>
+        </ul>
+      </div>
+      <div class="col-item">
+        <h3>Checklist chống từ chối trước khi bấm Submit</h3>
+        <ul class="clean-list">
+          <li>Đã tắt toàn bộ Test Ad ID khi build release (có script kiểm tra tự động).</li>
+          <li>Nút <strong>Restore Purchases</strong> hoạt động rõ ràng trong phần Settings (Apple bắt buộc nếu có IAP).</li>
+          <li>Hỗ trợ màn hình iPad cơ bản hoặc khóa cấu hình chỉ hỗ trợ iPhone (tránh lỗi bố cục khi reviewer Apple test trên iPad).</li>
+          <li>File <code>app-ads.txt</code> đã truy cập được công khai trên trang chủ nhà phát triển.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 style="margin-top:32px;">Prompt mẫu đầu tiên để dán vào Claude Code / Cursor</h3>
+    <pre>Bạn là Senior Flutter &amp; Flame Game Engineer. Hãy khởi tạo phần lõi logic cho game mobile 2D "StarPath: Arrow Escape" (Zen Dark-Mode Constellation Puzzle).
+
+Yêu cầu kiến trúc nghiêm ngặt:
+1. Tạo package/thư mục thuần Dart `lib/game_core/` (KHÔNG import flutter hay flame) gồm:
+   - `Direction` (up, down, left, right) và `ArrowTile` (id, x, y, direction).
+   - `ShapeMask`: hỗ trợ định nghĩa mặt nạ lưới 2D (từ chuỗi ASCII) cho các hình chòm sao / địa danh.
+   - `LevelSolver`: dùng thuật toán Kahn's Topological Sort kiểm tra một bàn chơi có giải được 100% hay không, đồng thời trả về `waveCount` (độ sâu đợt giải), `initialFreeCount` (số mũi tên mở màn) và hàm `getBestHint()` chọn mũi tên mở khóa được nhiều ô nhất.
+   - `LevelGenerator`: dùng bộ sinh số giả ngẫu nhiên cố định (Mulberry32/FNV-1a theo `seed`) để điền mũi tên vào `ShapeMask` sao cho không bao giờ tạo chu trình khóa chéo (deadlock), đảm bảo `LevelSolver` xác nhận giải được 100%.
+2. Viết bộ unit test trong `test/game_core_test.dart` kiểm chứng:
+   - 500 seed liên tiếp trên 5 mặt nạ hình khác nhau đều giải được 100%.
+   - Quy tắc bấm nhầm cùng 1 mũi tên bị chặn 2 lần liên tiếp không trừ thêm tim.
+   - Chạy `dart test` và đảm bảo toàn bộ test pass 100% trước khi chuyển sang phần Flame UI.</pre>
+
+    <blockquote class="pull-quote">
+      “Đừng bắt đầu bằng việc vẽ giao diện hay cấu hình AdMob. Hãy để AI viết xong bộ sinh màn + bộ giải bằng Dart thuần và vượt qua 100% unit test trong ngày đầu tiên — đó là nền móng giúp 5.000 màn chơi của bạn chạy sạch không lỗi.”
+      <cite>Nguyên tắc vàng cho solo vibe coder với Flutter + Flame</cite>
+    </blockquote>
+  </section>
+
+  <!-- SOURCES -->
+  <section class="sec-s">
+    <h2>Nguồn tham khảo</h2>
+    <ol class="sources">
+      <li><a href="https://play.google.com/store/apps/details?id=com.easybrain.arrow.puzzle.game" target="_blank" rel="noopener noreferrer">Arrow Puzzle: Tap Puzzle Games (Easybrain) — Google Play Reviews (Dec 2026)</a></li>
+      <li><a href="https://play.google.com/store/apps/details?id=com.ecffri.arrows" target="_blank" rel="noopener noreferrer">Arrows – Puzzle Escape (Lessmore GmbH) — Google Play Listing &amp; Reviews (Dec 2026)</a></li>
+      <li><a href="https://lancaric.substack.com/p/brutally-honest-236-by-matej-lancaric" target="_blank" rel="noopener noreferrer">Maze Out! ($90K/day) &amp; Arrows Category Analysis — Matej Lancaric (Nov 2026)</a></li>
+      <li><a href="https://arrowescape.io/" target="_blank" rel="noopener noreferrer">Arrow Escape Level Structure, Wave Depth &amp; Mercy Rules — arrowescape.io</a></li>
+      <li><a href="https://docs.flutter.dev/cookbook/plugins/google-mobile-ads" target="_blank" rel="noopener noreferrer">Add ads to your mobile Flutter app or game — Flutter Official Docs (Sep 2026)</a></li>
+      <li><a href="https://futigo.io/insights/open-source-game-engines-compared-2026" target="_blank" rel="noopener noreferrer">Open-Source Game Engines &amp; Flutter Flame Plugins Compared (2026) — Futigo</a></li>
+      <li><a href="https://rork.com/guides/google-play-closed-testing" target="_blank" rel="noopener noreferrer">Google Play 12-Tester 14-Day Closed Testing Guide (2026) — Rork</a></li>
+      <li><a href="https://appfollow.io/blog/app-store-review-guidelines" target="_blank" rel="noopener noreferrer">Apple App Store Review Guidelines 4.2 &amp; 4.3 Updates (Jun 2026) — AppFollow</a></li>
+    </ol>
+  </section>
+
+</main>
+</body>
+</html>
