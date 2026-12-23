@@ -1,15 +1,11 @@
 /// FROZEN SHARED CONTRACTS — Phase 0 Single Source of Truth.
 /// Worker agents (Agent 1..4) MUST treat this file as READ-ONLY.
 /// Zero Flutter / Flame imports so pure Dart unit tests run in milliseconds.
+library;
 
 enum ArrowDirection { up, down, left, right }
 
-enum RewardPlacement {
-  smartHint,
-  starBreak,
-  restoreHearts,
-  dailyArchive,
-}
+enum RewardPlacement { smartHint, starBreak, restoreHearts, dailyArchive }
 
 enum TapOutcome {
   escaped,
@@ -51,11 +47,11 @@ class ArrowTile {
   });
 
   ArrowTile copyWith({bool? isCleared}) => ArrowTile(
-        id: id,
-        position: position,
-        direction: direction,
-        isCleared: isCleared ?? this.isCleared,
-      );
+    id: id,
+    position: position,
+    direction: direction,
+    isCleared: isCleared ?? this.isCleared,
+  );
 }
 
 class ShapeMask {
