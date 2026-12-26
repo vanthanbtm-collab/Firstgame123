@@ -10,6 +10,7 @@ class StarAtlasScreen extends StatefulWidget {
   final Set<String>? unlockedMaskIds;
   final IProgressRepository? progressRepository;
   final ValueChanged<ShapeMask>? onSelectMask;
+  final String? playerName;
 
   const StarAtlasScreen({
     super.key,
@@ -17,6 +18,7 @@ class StarAtlasScreen extends StatefulWidget {
     this.unlockedMaskIds,
     this.progressRepository,
     this.onSelectMask,
+    this.playerName,
   });
 
   static const Key progressCounterKey = Key('star_atlas_progress_counter');
@@ -226,6 +228,19 @@ class _StarAtlasScreenState extends State<StarAtlasScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (widget.playerName != null &&
+                        widget.playerName!.trim().isNotEmpty) ...[
+                      Text(
+                        'PILOT • ${widget.playerName!.trim().toUpperCase()}',
+                        style: const TextStyle(
+                          color: ZenUiColors.skyCyan,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.0,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                    ],
                     Row(
                       children: [
                         const Icon(

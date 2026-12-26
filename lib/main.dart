@@ -13,14 +13,39 @@ import 'package:star_arrow_escape/services/ad_config.dart';
 import 'package:star_arrow_escape/services/admob_service.dart';
 import 'package:star_arrow_escape/services/firebase_analytics_service.dart';
 import 'package:star_arrow_escape/services/local_progress_repository.dart';
+import 'package:star_arrow_escape/services/player_profile_store.dart';
 import 'package:star_arrow_escape/services/revenuecat_service.dart';
+import 'package:star_arrow_escape/services/zen_sound_service.dart';
 import 'package:star_arrow_escape/ui/daily_constellation_screen.dart';
 import 'package:star_arrow_escape/ui/hud_overlay.dart';
 import 'package:star_arrow_escape/ui/level_complete_sheet.dart';
 import 'package:star_arrow_escape/ui/out_of_hearts_dialog.dart';
+import 'package:star_arrow_escape/ui/pilot_name_dialog.dart';
 import 'package:star_arrow_escape/ui/settings_sheet.dart';
 import 'package:star_arrow_escape/ui/star_atlas_screen.dart';
+import 'package:star_arrow_escape/ui/time_up_dialog.dart';
 import 'package:star_arrow_escape/ui/zen_ui_theme.dart';
+
+/// Computes a fair, Pikachu-style countdown limit (in seconds) that starts
+/// generous on early levels and progressively tightens as [LevelData.levelNumber]
+/// climbs, while always scaling fairly with the board's arrow count.
+int calculateLevelTimeLimitSeconds(LevelData level) {
+  final int levelIndex = math.max(0, level.levelNumber - 1);
+  final int arrowCount = math.max(1, level.arrows.length);
+
+  // Starts at 4.5s/arrow on Level 1 and tightens smoothly down to 1.35s/arrow
+  // on high levels (Level 22+).
+  final double secondsPerArrow = (4.5 - levelIndex * 0.15)
+      .clamp(1.35, 4.5)
+      .toDouble();
+
+  // Early-game learning grace buffer (30s on Level 1 -> 0s by Level 16).
+  final int graceSeconds = math.max(0, 30 - levelIndex * 2);
+
+  final int rawSeconds = (arrowCount * secondsPerArrow).round() + graceSeconds;
+  final int minFairSeconds = math.max(30, (arrowCount * 1.15).ceil());
+  return rawSeconds.clamp(minFairSeconds, 180);
+}
 
 /// Holds the wired contract implementations for the StarPath application.
 class StarPathDependencies {
@@ -31,6 +56,9 @@ class StarPathDependencies {
   final IPurchaseService purchaseService;
   final IAdService adService;
   final IAnalyticsService analyticsService;
+  final IZenSoundService? soundService;
+  final IPlayerProfileStore? profileStore;
+  final PlayerProfile? initialProfile;
   final int initialLevelNumber;
   final Set<String> initialUnlockedMaskIds;
   final int initialDailyStreak;
@@ -44,6 +72,9 @@ class StarPathDependencies {
     required this.purchaseService,
     required this.adService,
     required this.analyticsService,
+    this.soundService,
+    this.profileStore,
+    this.initialProfile,
     this.initialLevelNumber = 1,
     this.initialUnlockedMaskIds = const <String>{},
     this.initialDailyStreak = 0,
@@ -130,7 +161,26 @@ Future<StarPathDependencies> bootstrapStarPath() async {
     debugPrint('StarPath bootstrap: failed to hydrate local progress: $error');
   }
 
-  // 6. Pure Dart Game Core (Solver, Generator, Session Controller).
+  // 6. Player profile & Sound/Haptics preferences.
+  final LocalPlayerProfileStore profileStore = LocalPlayerProfileStore();
+  PlayerProfile initialProfile = const PlayerProfile();
+  try {
+    initialProfile = await profileStore.loadProfile();
+  } catch (error) {
+    debugPrint('StarPath bootstrap: failed to load player profile: $error');
+  }
+
+  // 7. Zen Pentatonic SFX audio cache (preloaded for zero-latency playback).
+  final ZenSoundService soundService = ZenSoundService(
+    initialEnabled: initialProfile.soundEnabled,
+  );
+  try {
+    await soundService.preload();
+  } catch (error) {
+    debugPrint('StarPath bootstrap: audio preload skipped: $error');
+  }
+
+  // 8. Pure Dart Game Core (Solver, Generator, Session Controller).
   const ILevelSolver solver = KahnSolver();
   const ILevelGenerator generator = LevelGenerator(solver: solver);
   final IGameSessionController sessionController = GameSessionController(
@@ -145,6 +195,9 @@ Future<StarPathDependencies> bootstrapStarPath() async {
     purchaseService: purchaseService,
     adService: adService,
     analyticsService: analyticsService,
+    soundService: soundService,
+    profileStore: profileStore,
+    initialProfile: initialProfile,
     initialLevelNumber: highestLevel,
     initialUnlockedMaskIds: unlockedMasks,
     initialDailyStreak: dailyStreak,
@@ -156,17 +209,19 @@ Future<StarPathDependencies> bootstrapStarPath() async {
 class StarPathApp extends StatelessWidget {
   final StarPathDependencies dependencies;
   final Duration levelCompleteSheetDelay;
+  final int? timeLimitOverrideSeconds;
 
   const StarPathApp({
     super.key,
     required this.dependencies,
     this.levelCompleteSheetDelay = const Duration(milliseconds: 650),
+    this.timeLimitOverrideSeconds,
   });
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'StarPath: Arrow Escape',
+      title: 'CosmoDrift: Arrow Rush',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
@@ -182,6 +237,7 @@ class StarPathApp extends StatelessWidget {
       home: StarPathPlayScreen(
         dependencies: dependencies,
         levelCompleteSheetDelay: levelCompleteSheetDelay,
+        timeLimitOverrideSeconds: timeLimitOverrideSeconds,
       ),
     );
   }
@@ -193,20 +249,26 @@ class StarPathApp extends StatelessWidget {
 class StarPathPlayScreen extends StatefulWidget {
   final StarPathDependencies dependencies;
   final Duration levelCompleteSheetDelay;
+  final int? timeLimitOverrideSeconds;
 
   const StarPathPlayScreen({
     super.key,
     required this.dependencies,
     this.levelCompleteSheetDelay = const Duration(milliseconds: 650),
+    this.timeLimitOverrideSeconds,
   });
 
   @override
   State<StarPathPlayScreen> createState() => _StarPathPlayScreenState();
 }
 
-class _StarPathPlayScreenState extends State<StarPathPlayScreen> {
+class _StarPathPlayScreenState extends State<StarPathPlayScreen>
+    with WidgetsBindingObserver {
+  static const int _extraTimeBonusSeconds = 30;
+
   late final StarPathGame _game;
   StreamSubscription<bool>? _zenPassSubscription;
+  Timer? _countdownTimer;
 
   late LevelData _currentLevel;
   late int _highestUnlockedLevel;
@@ -215,7 +277,13 @@ class _StarPathPlayScreenState extends State<StarPathPlayScreen> {
   late Set<String> _completedDailyDates;
   final Set<String> _unlockedArchiveDates = <String>{};
 
+  int _totalLevelSeconds = 120;
+  int _remainingSeconds = 120;
+  int _activePlaySeconds = 0;
+
   String? _activeDailyIsoDate;
+  String? _playerName;
+  bool _hasSeenTutorialHint = false;
   bool _isReplayMode = false;
   bool _isZenPassActive = false;
   bool _soundEnabled = true;
@@ -223,14 +291,49 @@ class _StarPathPlayScreenState extends State<StarPathPlayScreen> {
   bool _hasPendingStarBreak = false;
   bool _isShowingAd = false;
   bool _isModalOpen = false;
-  DateTime _levelStartedAt = DateTime.now();
+  bool _isSubRouteOpen = false;
+  bool _isAppPaused = false;
+  bool _isTimeUp = false;
 
   StarPathDependencies get _deps => widget.dependencies;
   IGameSessionController get _controller => _deps.sessionController;
+  late final IZenSoundService _sound;
+  late final IPlayerProfileStore _profileStore;
+
+  bool get _isTimerPaused =>
+      _isAppPaused ||
+      _isModalOpen ||
+      _isSubRouteOpen ||
+      _isShowingAd ||
+      _isTimeUp ||
+      _game.isLevelCompleted ||
+      _game.isLevelFailed;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+
+    final bool hasInjectedProfile =
+        _deps.profileStore != null || _deps.initialProfile != null;
+    final PlayerProfile profile =
+        _deps.initialProfile ??
+        (hasInjectedProfile
+            ? const PlayerProfile()
+            : const PlayerProfile(
+                playerName: PilotNameDialog.defaultFallbackName,
+                hasSeenTutorialHint: true,
+              ));
+    _profileStore =
+        _deps.profileStore ??
+        InMemoryPlayerProfileStore(initialProfile: profile);
+    _sound = _deps.soundService ?? NoOpZenSoundService();
+
+    _playerName = profile.playerName;
+    _soundEnabled = profile.soundEnabled;
+    _hapticsEnabled = profile.hapticsEnabled;
+    _hasSeenTutorialHint = profile.hasSeenTutorialHint;
+    _sound.setEnabled(_soundEnabled);
 
     _highestUnlockedLevel = math.max(1, _deps.initialLevelNumber);
     _unlockedMaskIds = Set<String>.from(_deps.initialUnlockedMaskIds);
@@ -249,8 +352,8 @@ class _StarPathPlayScreenState extends State<StarPathPlayScreen> {
       _highestUnlockedLevel,
     );
     _currentLevel = initialLevel;
+    _resetTimerForLevel(initialLevel);
     _controller.loadLevel(initialLevel);
-    _levelStartedAt = DateTime.now();
     _deps.analyticsService.logLevelStart(
       initialLevel.levelNumber,
       initialLevel.mask.maskId,
@@ -264,12 +367,149 @@ class _StarPathPlayScreenState extends State<StarPathPlayScreen> {
       onLevelFailed: _handleLevelFailed,
       onBlockedTap: _handleBlockedTap,
     );
+
+    _startCountdownTicker();
+
+    if (!profile.hasPlayerName) {
+      _isModalOpen = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(_promptInitialPlayerName());
+      });
+    }
+  }
+
+  Future<void> _promptInitialPlayerName() async {
+    if (!mounted) {
+      _isModalOpen = false;
+      return;
+    }
+    try {
+      final String? chosen = await PilotNameDialog.show(
+        context,
+        isFirstTime: true,
+      );
+      final String finalName = (chosen != null && chosen.trim().isNotEmpty)
+          ? chosen.trim()
+          : PilotNameDialog.defaultFallbackName;
+      await _updatePlayerName(finalName);
+    } finally {
+      _isModalOpen = false;
+    }
+  }
+
+  Future<void> _updatePlayerName(String name) async {
+    final String trimmed = name.trim();
+    if (trimmed.isEmpty) return;
+    if (mounted) {
+      setState(() => _playerName = trimmed);
+    }
+    try {
+      await _profileStore.savePlayerName(trimmed);
+    } catch (error) {
+      debugPrint('CosmoDrift profile: failed to save player name: $error');
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _isAppPaused = state != AppLifecycleState.resumed;
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _countdownTimer?.cancel();
     unawaited(_zenPassSubscription?.cancel());
     super.dispose();
+  }
+
+  void _resetTimerForLevel(LevelData level) {
+    final int limit =
+        widget.timeLimitOverrideSeconds ??
+        calculateLevelTimeLimitSeconds(level);
+    _totalLevelSeconds = math.max(1, limit);
+    _remainingSeconds = _totalLevelSeconds;
+    _activePlaySeconds = 0;
+    _isTimeUp = false;
+  }
+
+  void _startCountdownTicker() {
+    _countdownTimer?.cancel();
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted || _isTimerPaused) return;
+
+      if (_remainingSeconds <= 1) {
+        setState(() {
+          _remainingSeconds = 0;
+          _activePlaySeconds += 1;
+        });
+        _handleTimeUp();
+        return;
+      }
+
+      setState(() {
+        _remainingSeconds -= 1;
+        _activePlaySeconds += 1;
+      });
+
+      // Gentle urgency cue during the final 5 seconds.
+      if (_remainingSeconds <= 5 && _hapticsEnabled) {
+        unawaited(HapticFeedback.selectionClick());
+      }
+    });
+  }
+
+  void _handleTimeUp() {
+    if (!mounted || _isModalOpen || _game.isLevelCompleted) return;
+    _isTimeUp = true;
+    _isModalOpen = true;
+    _hasPendingStarBreak = false;
+    _game.setStarBreakMode(false);
+    _sound.playLevelFail();
+    if (_hapticsEnabled) {
+      unawaited(HapticFeedback.heavyImpact());
+    }
+    _deps.analyticsService.logLevelFail(_currentLevel.levelNumber);
+    setState(() {});
+
+    unawaited(
+      TimeUpDialog.show(
+        context,
+        adService: _deps.adService,
+        bonusSeconds: _extraTimeBonusSeconds,
+        onGrantExtraTime: () {
+          Navigator.of(context).pop();
+          setState(() {
+            _isTimeUp = false;
+            _remainingSeconds = _extraTimeBonusSeconds;
+            _totalLevelSeconds = math.max(
+              _totalLevelSeconds,
+              _extraTimeBonusSeconds,
+            );
+          });
+          _sound.playHint();
+        },
+        onRestartLevel: () {
+          Navigator.of(context).pop();
+          _restartCurrentLevel();
+        },
+      ).whenComplete(() {
+        _isModalOpen = false;
+      }),
+    );
+  }
+
+  void _restartCurrentLevel() {
+    final LevelData freshLevel = _deps.generator.generateLevel(
+      levelNumber: _currentLevel.levelNumber,
+      seed: _currentLevel.seed,
+      forcedMask: _currentLevel.mask,
+    );
+    _loadLevelIntoGame(
+      freshLevel,
+      dailyIsoDate: _activeDailyIsoDate,
+      isReplayMode: _isReplayMode,
+    );
   }
 
   LevelData _generateCampaignLevel(int levelNumber) {
@@ -322,7 +562,7 @@ class _StarPathPlayScreenState extends State<StarPathPlayScreen> {
     _activeDailyIsoDate = dailyIsoDate;
     _isReplayMode = isReplayMode;
     _hasPendingStarBreak = false;
-    _levelStartedAt = DateTime.now();
+    _resetTimerForLevel(level);
 
     _game.loadLevel(level, syncController: true);
     _deps.analyticsService.logLevelStart(level.levelNumber, level.mask.maskId);
@@ -338,11 +578,19 @@ class _StarPathPlayScreenState extends State<StarPathPlayScreen> {
   }
 
   void _handleArrowEscaped(int comboCount) {
+    if (!_hasSeenTutorialHint) {
+      _hasSeenTutorialHint = true;
+      unawaited(_profileStore.markTutorialHintSeen());
+    }
+    final bool wasStarBreak = _hasPendingStarBreak && !_game.isStarBreakMode;
+    if (wasStarBreak) {
+      _hasPendingStarBreak = false;
+      _sound.playStarBreak();
+    } else {
+      _sound.playEscape(comboCount);
+    }
     if (_hapticsEnabled) {
       unawaited(HapticFeedback.lightImpact());
-    }
-    if (_hasPendingStarBreak && !_game.isStarBreakMode) {
-      _hasPendingStarBreak = false;
     }
     if (mounted) {
       setState(() {});
@@ -350,6 +598,7 @@ class _StarPathPlayScreenState extends State<StarPathPlayScreen> {
   }
 
   void _handleBlockedTap(TapOutcome outcome) {
+    _sound.playBlocked();
     if (_hapticsEnabled) {
       unawaited(
         outcome == TapOutcome.blockedFirstTime
@@ -370,8 +619,11 @@ class _StarPathPlayScreenState extends State<StarPathPlayScreen> {
           ? 'No free Undo charges left on this level.'
           : 'No moves to undo yet.';
       _showZenToast(message);
-    } else if (_hapticsEnabled) {
-      unawaited(HapticFeedback.selectionClick());
+    } else {
+      _sound.playUndo();
+      if (_hapticsEnabled) {
+        unawaited(HapticFeedback.selectionClick());
+      }
     }
     if (mounted) {
       setState(() {});
@@ -408,8 +660,11 @@ class _StarPathPlayScreenState extends State<StarPathPlayScreen> {
     final String? hintedArrowId = _game.showBestHint();
     if (hintedArrowId == null) {
       _showZenToast('No hint available right now.');
-    } else if (_hapticsEnabled) {
-      unawaited(HapticFeedback.selectionClick());
+    } else {
+      _sound.playHint();
+      if (_hapticsEnabled) {
+        unawaited(HapticFeedback.selectionClick());
+      }
     }
     setState(() {});
   }
@@ -465,6 +720,7 @@ class _StarPathPlayScreenState extends State<StarPathPlayScreen> {
     if (!mounted || _isModalOpen) return;
     _isModalOpen = true;
     _hasPendingStarBreak = false;
+    _sound.playLevelFail();
     _deps.analyticsService.logLevelFail(_currentLevel.levelNumber);
     setState(() {});
 
@@ -482,16 +738,7 @@ class _StarPathPlayScreenState extends State<StarPathPlayScreen> {
         },
         onRestartLevel: () {
           Navigator.of(context).pop();
-          final LevelData freshLevel = _deps.generator.generateLevel(
-            levelNumber: _currentLevel.levelNumber,
-            seed: _currentLevel.seed,
-            forcedMask: _currentLevel.mask,
-          );
-          _loadLevelIntoGame(
-            freshLevel,
-            dailyIsoDate: _activeDailyIsoDate,
-            isReplayMode: _isReplayMode,
-          );
+          _restartCurrentLevel();
         },
       ).whenComplete(() {
         _isModalOpen = false;
@@ -503,6 +750,7 @@ class _StarPathPlayScreenState extends State<StarPathPlayScreen> {
     if (!mounted || _isModalOpen) return;
     _isModalOpen = true;
     _hasPendingStarBreak = false;
+    _sound.playLevelComplete();
 
     if (_hapticsEnabled) {
       unawaited(HapticFeedback.heavyImpact());
@@ -510,10 +758,8 @@ class _StarPathPlayScreenState extends State<StarPathPlayScreen> {
 
     final LevelData completedLevel = _currentLevel;
     final int heartsLeft = _controller.hearts;
-    final int durationSec = math.max(
-      1,
-      DateTime.now().difference(_levelStartedAt).inSeconds,
-    );
+    final int durationSec = math.max(1, _activePlaySeconds);
+    final int remainingSec = _remainingSeconds;
 
     _deps.analyticsService.logLevelComplete(
       completedLevel.levelNumber,
@@ -541,6 +787,9 @@ class _StarPathPlayScreenState extends State<StarPathPlayScreen> {
         levelNumber: completedLevel.levelNumber,
         heartsRemaining: heartsLeft,
         maxHearts: completedLevel.maxHearts,
+        clearDurationSeconds: durationSec,
+        remainingSeconds: remainingSec,
+        playerName: _playerName,
         isZenPassActive: _isZenPassActive,
         purchaseService: _deps.purchaseService,
         onRemoveAds: _handleRemoveAdsPurchase,
@@ -629,112 +878,135 @@ class _StarPathPlayScreenState extends State<StarPathPlayScreen> {
   }
 
   Future<void> _openStarAtlas() async {
+    _isSubRouteOpen = true;
     try {
-      final Set<String> refreshed = await _deps.progressRepository
-          .getUnlockedMaskIds();
-      if (mounted) {
-        setState(() => _unlockedMaskIds = refreshed);
+      try {
+        final Set<String> refreshed = await _deps.progressRepository
+            .getUnlockedMaskIds();
+        if (mounted) {
+          setState(() => _unlockedMaskIds = refreshed);
+        }
+      } catch (_) {
+        // Fall back to in-memory set.
       }
-    } catch (_) {
-      // Fall back to in-memory set.
-    }
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (BuildContext routeContext) => StarAtlasScreen(
-          allMasks: ShapeMasks.all,
-          unlockedMaskIds: _unlockedMaskIds,
-          progressRepository: _deps.progressRepository,
-          onSelectMask: (ShapeMask mask) {
-            Navigator.of(routeContext).pop();
-            final LevelData replayLevel = _generateReplayLevel(mask);
-            _loadLevelIntoGame(replayLevel, isReplayMode: true);
-          },
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (BuildContext routeContext) => StarAtlasScreen(
+            allMasks: ShapeMasks.all,
+            unlockedMaskIds: _unlockedMaskIds,
+            progressRepository: _deps.progressRepository,
+            playerName: _playerName,
+            onSelectMask: (ShapeMask mask) {
+              Navigator.of(routeContext).pop();
+              final LevelData replayLevel = _generateReplayLevel(mask);
+              _loadLevelIntoGame(replayLevel, isReplayMode: true);
+            },
+          ),
         ),
-      ),
-    );
+      );
+    } finally {
+      _isSubRouteOpen = false;
+    }
   }
 
   Future<void> _openDailyConstellation() async {
+    _isSubRouteOpen = true;
     try {
-      final int refreshedStreak = await _deps.progressRepository
-          .getDailyStreak();
-      Set<String> refreshedDates = _completedDailyDates;
-      final IProgressRepository repo = _deps.progressRepository;
-      if (repo is LocalProgressRepository) {
-        refreshedDates = await repo.getCompletedDailyDates();
+      try {
+        final int refreshedStreak = await _deps.progressRepository
+            .getDailyStreak();
+        Set<String> refreshedDates = _completedDailyDates;
+        final IProgressRepository repo = _deps.progressRepository;
+        if (repo is LocalProgressRepository) {
+          refreshedDates = await repo.getCompletedDailyDates();
+        }
+        if (mounted) {
+          setState(() {
+            _dailyStreak = refreshedStreak;
+            _completedDailyDates = refreshedDates;
+          });
+        }
+      } catch (_) {
+        // Fall back to in-memory state.
       }
-      if (mounted) {
-        setState(() {
-          _dailyStreak = refreshedStreak;
-          _completedDailyDates = refreshedDates;
-        });
-      }
-    } catch (_) {
-      // Fall back to in-memory state.
-    }
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (BuildContext routeContext) => DailyConstellationScreen(
-          dailyStreak: _dailyStreak,
-          completedIsoDates: _completedDailyDates,
-          unlockedArchiveIsoDates: _unlockedArchiveDates,
-          adService: _deps.adService,
-          progressRepository: _deps.progressRepository,
-          onArchiveUnlocked: (String isoDate) {
-            if (mounted) {
-              setState(() => _unlockedArchiveDates.add(isoDate));
-            }
-          },
-          onPlayDailyPuzzle: (String isoDate) {
-            Navigator.of(routeContext).pop();
-            final LevelData dailyLevel = _generateDailyLevel(isoDate);
-            _loadLevelIntoGame(dailyLevel, dailyIsoDate: isoDate);
-          },
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (BuildContext routeContext) => DailyConstellationScreen(
+            dailyStreak: _dailyStreak,
+            completedIsoDates: _completedDailyDates,
+            unlockedArchiveIsoDates: _unlockedArchiveDates,
+            adService: _deps.adService,
+            progressRepository: _deps.progressRepository,
+            onArchiveUnlocked: (String isoDate) {
+              if (mounted) {
+                setState(() => _unlockedArchiveDates.add(isoDate));
+              }
+            },
+            onPlayDailyPuzzle: (String isoDate) {
+              Navigator.of(routeContext).pop();
+              final LevelData dailyLevel = _generateDailyLevel(isoDate);
+              _loadLevelIntoGame(dailyLevel, dailyIsoDate: isoDate);
+            },
+          ),
         ),
-      ),
-    );
+      );
+    } finally {
+      _isSubRouteOpen = false;
+    }
   }
 
   Future<void> _openSettings() async {
-    await SettingsSheet.show(
-      context,
-      soundEnabled: _soundEnabled,
-      hapticsEnabled: _hapticsEnabled,
-      isZenPassActive: _isZenPassActive,
-      purchaseService: _deps.purchaseService,
-      onSoundChanged: (bool value) {
-        setState(() => _soundEnabled = value);
-      },
-      onHapticsChanged: (bool value) {
-        setState(() => _hapticsEnabled = value);
-      },
-      onPurchaseZenPass: () async {
-        final bool purchased = await _deps.purchaseService.purchaseZenPass();
-        if (mounted) {
-          setState(() {
-            _isZenPassActive =
-                _deps.purchaseService.isZenPassActive || purchased;
-          });
-        }
-        return purchased;
-      },
-      onRestorePurchases: () async {
-        final bool restored = await _deps.purchaseService.restorePurchases();
-        if (mounted) {
-          setState(() {
-            _isZenPassActive =
-                _deps.purchaseService.isZenPassActive || restored;
-          });
-        }
-        return restored;
-      },
-    );
+    _isSubRouteOpen = true;
+    try {
+      await SettingsSheet.show(
+        context,
+        soundEnabled: _soundEnabled,
+        hapticsEnabled: _hapticsEnabled,
+        isZenPassActive: _isZenPassActive,
+        playerName: _playerName,
+        onPlayerNameChanged: (String newName) {
+          unawaited(_updatePlayerName(newName));
+        },
+        purchaseService: _deps.purchaseService,
+        onSoundChanged: (bool value) {
+          _sound.setEnabled(value);
+          setState(() => _soundEnabled = value);
+          unawaited(_profileStore.saveSoundEnabled(value));
+        },
+        onHapticsChanged: (bool value) {
+          setState(() => _hapticsEnabled = value);
+          unawaited(_profileStore.saveHapticsEnabled(value));
+        },
+        onPurchaseZenPass: () async {
+          final bool purchased = await _deps.purchaseService.purchaseZenPass();
+          if (mounted) {
+            setState(() {
+              _isZenPassActive =
+                  _deps.purchaseService.isZenPassActive || purchased;
+            });
+          }
+          return purchased;
+        },
+        onRestorePurchases: () async {
+          final bool restored = await _deps.purchaseService.restorePurchases();
+          if (mounted) {
+            setState(() {
+              _isZenPassActive =
+                  _deps.purchaseService.isZenPassActive || restored;
+            });
+          }
+          return restored;
+        },
+      );
+    } finally {
+      _isSubRouteOpen = false;
+    }
   }
 
   void _showZenToast(String message) {
@@ -778,7 +1050,14 @@ class _StarPathPlayScreenState extends State<StarPathPlayScreen> {
               hearts: _controller.hearts,
               maxHearts: _currentLevel.maxHearts,
               undoCharges: _controller.undoCharges,
+              remainingSeconds: _remainingSeconds,
+              totalSeconds: _totalLevelSeconds,
               isStarBreakMode: _game.isStarBreakMode,
+              showTutorialHint:
+                  !_hasSeenTutorialHint &&
+                  _currentLevel.levelNumber == 1 &&
+                  _activeDailyIsoDate == null &&
+                  !_isReplayMode,
               onUndo: _handleUndo,
               onSmartHint: () => unawaited(_handleSmartHint()),
               onToggleStarBreak: () => unawaited(_handleToggleStarBreak()),

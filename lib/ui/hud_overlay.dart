@@ -12,7 +12,10 @@ class ZenHudOverlay extends StatelessWidget {
   final int hearts;
   final int maxHearts;
   final int undoCharges;
+  final int? remainingSeconds;
+  final int? totalSeconds;
   final bool isStarBreakMode;
+  final bool showTutorialHint;
   final VoidCallback onUndo;
   final VoidCallback onSmartHint;
   final VoidCallback onToggleStarBreak;
@@ -27,7 +30,10 @@ class ZenHudOverlay extends StatelessWidget {
     required this.hearts,
     this.maxHearts = 3,
     required this.undoCharges,
+    this.remainingSeconds,
+    this.totalSeconds,
     this.isStarBreakMode = false,
+    this.showTutorialHint = false,
     required this.onUndo,
     required this.onSmartHint,
     required this.onToggleStarBreak,
@@ -42,6 +48,18 @@ class ZenHudOverlay extends StatelessWidget {
   static const Key settingsButtonKey = Key('hud_settings_button');
   static const Key starAtlasButtonKey = Key('hud_star_atlas_button');
   static const Key dailyButtonKey = Key('hud_daily_button');
+  static const Key timerBadgeKey = Key('hud_timer_badge');
+  static const Key timerBarKey = Key('hud_timer_bar');
+  static const Key tutorialHintKey = Key('hud_tutorial_hint');
+
+  static const double maxHudWidth = 480.0;
+
+  static String formatCountdown(int seconds) {
+    final int clamped = seconds < 0 ? 0 : seconds;
+    final int mins = clamped ~/ 60;
+    final int secs = clamped % 60;
+    return '${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,63 +69,127 @@ class ZenHudOverlay extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            _TopHudBar(
-              levelNumber: levelNumber,
-              maskTitle: maskTitle,
-              hearts: hearts,
-              maxHearts: maxHearts,
-              onOpenSettings: onOpenSettings,
-              onOpenStarAtlas: onOpenStarAtlas,
-              onOpenDaily: onOpenDaily,
-            ),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (isStarBreakMode) ...[
-                  ZenGlassContainer(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: maxHudWidth),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _TopHudBar(
+                      levelNumber: levelNumber,
+                      maskTitle: maskTitle,
+                      hearts: hearts,
+                      maxHearts: maxHearts,
+                      remainingSeconds: remainingSeconds,
+                      totalSeconds: totalSeconds,
+                      onOpenSettings: onOpenSettings,
+                      onOpenStarAtlas: onOpenStarAtlas,
+                      onOpenDaily: onOpenDaily,
                     ),
-                    borderRadius: BorderRadius.circular(999),
-                    backgroundColor: const Color(0xE6181F32),
-                    borderColor: ZenUiColors.starlightGold.withValues(
-                      alpha: 0.65,
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.auto_awesome_rounded,
-                          size: 16,
-                          color: ZenUiColors.starlightGold,
-                        ),
-                        SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            'Star Break active — tap any arrow to clear',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: ZenUiColors.starlightGold,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                _BottomActionBar(
-                  undoCharges: undoCharges,
-                  isStarBreakMode: isStarBreakMode,
-                  onUndo: onUndo,
-                  onSmartHint: onSmartHint,
-                  onToggleStarBreak: onToggleStarBreak,
+                    if (remainingSeconds != null &&
+                        totalSeconds != null &&
+                        totalSeconds! > 0) ...[
+                      const SizedBox(height: 8),
+                      _ZenCountdownBar(
+                        key: timerBarKey,
+                        remainingSeconds: remainingSeconds!,
+                        totalSeconds: totalSeconds!,
+                      ),
+                    ],
+                  ],
                 ),
-              ],
+              ),
+            ),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: maxHudWidth),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isStarBreakMode) ...[
+                      ZenGlassContainer(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        borderRadius: BorderRadius.circular(999),
+                        backgroundColor: const Color(0xE6181F32),
+                        borderColor: ZenUiColors.starlightGold.withValues(
+                          alpha: 0.65,
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.auto_awesome_rounded,
+                              size: 16,
+                              color: ZenUiColors.starlightGold,
+                            ),
+                            SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                'Star Break active — tap any arrow to clear',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: ZenUiColors.starlightGold,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ] else if (showTutorialHint) ...[
+                      ZenGlassContainer(
+                        key: tutorialHintKey,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        borderRadius: BorderRadius.circular(999),
+                        backgroundColor: const Color(0xE011192B),
+                        borderColor: ZenUiColors.skyCyan.withValues(
+                          alpha: 0.48,
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.touch_app_rounded,
+                              size: 15,
+                              color: ZenUiColors.skyCyan,
+                            ),
+                            SizedBox(width: 7),
+                            Flexible(
+                              child: Text(
+                                'Hold an arrow to aim laser • Release to launch',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: ZenUiColors.textPrimary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                    _BottomActionBar(
+                      undoCharges: undoCharges,
+                      isStarBreakMode: isStarBreakMode,
+                      onUndo: onUndo,
+                      onSmartHint: onSmartHint,
+                      onToggleStarBreak: onToggleStarBreak,
+                    ),
+                  ],
+                ),
+              ),
             ),
           ],
         ),
@@ -121,6 +203,8 @@ class _TopHudBar extends StatelessWidget {
   final String maskTitle;
   final int hearts;
   final int maxHearts;
+  final int? remainingSeconds;
+  final int? totalSeconds;
   final VoidCallback onOpenSettings;
   final VoidCallback onOpenStarAtlas;
   final VoidCallback? onOpenDaily;
@@ -130,15 +214,33 @@ class _TopHudBar extends StatelessWidget {
     required this.maskTitle,
     required this.hearts,
     required this.maxHearts,
+    this.remainingSeconds,
+    this.totalSeconds,
     required this.onOpenSettings,
     required this.onOpenStarAtlas,
     this.onOpenDaily,
   });
 
+  Color _timerAccent(int remaining, int total) {
+    final double ratio = total <= 0 ? 0.0 : (remaining / total).clamp(0.0, 1.0);
+    if (remaining <= 10 || ratio <= 0.20) {
+      return ZenUiColors.coral;
+    }
+    if (ratio <= 0.42) {
+      return ZenUiColors.starlightGold;
+    }
+    return ZenUiColors.skyCyan;
+  }
+
   @override
   Widget build(BuildContext context) {
     final int clampedMax = maxHearts < 1 ? 3 : maxHearts;
     final int clampedHearts = hearts.clamp(0, clampedMax);
+    final int? rem = remainingSeconds;
+    final int? tot = totalSeconds;
+    final Color? timerColor = (rem != null && tot != null && tot > 0)
+        ? _timerAccent(rem, tot)
+        : null;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -151,60 +253,109 @@ class _TopHudBar extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  maskTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: ZenUiColors.textPrimary,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.2,
-                  ),
-                ),
-                const SizedBox(height: 4),
                 Row(
-                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: ZenUiColors.skyCyanSoft,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: ZenUiColors.skyCyan.withValues(alpha: 0.4),
-                        ),
-                      ),
+                    Expanded(
                       child: Text(
-                        'LV $levelNumber',
+                        maskTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: ZenUiColors.skyCyan,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.6,
+                          color: ZenUiColors.textPrimary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.2,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    ...List.generate(clampedMax, (int index) {
-                      final bool filled = index < clampedHearts;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 3),
-                        child: Icon(
-                          filled
-                              ? Icons.favorite_rounded
-                              : Icons.favorite_border_rounded,
-                          size: 14,
-                          color: filled
-                              ? ZenUiColors.coral
-                              : ZenUiColors.textMuted.withValues(alpha: 0.55),
+                    if (rem != null && timerColor != null) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        key: ZenHudOverlay.timerBadgeKey,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
                         ),
-                      );
-                    }),
+                        decoration: BoxDecoration(
+                          color: timerColor.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: timerColor.withValues(alpha: 0.45),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.timer_outlined,
+                              size: 11,
+                              color: timerColor,
+                            ),
+                            const SizedBox(width: 3),
+                            Text(
+                              ZenHudOverlay.formatCountdown(rem),
+                              style: TextStyle(
+                                color: timerColor,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: const <FontFeature>[
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
+                ),
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: ZenUiColors.skyCyanSoft,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: ZenUiColors.skyCyan.withValues(alpha: 0.4),
+                          ),
+                        ),
+                        child: Text(
+                          'LV $levelNumber',
+                          style: const TextStyle(
+                            color: ZenUiColors.skyCyan,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ...List.generate(clampedMax, (int index) {
+                        final bool filled = index < clampedHearts;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 3),
+                          child: Icon(
+                            filled
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            size: 14,
+                            color: filled
+                                ? ZenUiColors.coral
+                                : ZenUiColors.textMuted.withValues(alpha: 0.55),
+                          ),
+                        );
+                      }),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -237,6 +388,73 @@ class _TopHudBar extends StatelessWidget {
           onTap: onOpenSettings,
         ),
       ],
+    );
+  }
+}
+
+class _ZenCountdownBar extends StatelessWidget {
+  final int remainingSeconds;
+  final int totalSeconds;
+
+  const _ZenCountdownBar({
+    super.key,
+    required this.remainingSeconds,
+    required this.totalSeconds,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final double ratio = totalSeconds <= 0
+        ? 0.0
+        : (remainingSeconds / totalSeconds).clamp(0.0, 1.0);
+    final bool isUrgent = remainingSeconds <= 10 || ratio <= 0.20;
+    final Color barColor = isUrgent
+        ? ZenUiColors.coral
+        : ratio <= 0.42
+        ? ZenUiColors.starlightGold
+        : ZenUiColors.skyCyan;
+
+    return Container(
+      height: 6,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: ZenUiColors.surfaceTranslucent,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: isUrgent
+              ? ZenUiColors.coral.withValues(alpha: 0.55)
+              : ZenUiColors.borderSubtle,
+          width: 0.8,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: TweenAnimationBuilder<double>(
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOut,
+          tween: Tween<double>(end: ratio),
+          builder: (BuildContext context, double value, _) {
+            return FractionallySizedBox(
+              widthFactor: value.clamp(0.0, 1.0),
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [barColor.withValues(alpha: 0.78), barColor],
+                  ),
+                  borderRadius: BorderRadius.circular(999),
+                  boxShadow: [
+                    BoxShadow(
+                      color: barColor.withValues(alpha: isUrgent ? 0.55 : 0.30),
+                      blurRadius: isUrgent ? 10 : 6,
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 }

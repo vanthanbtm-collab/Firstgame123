@@ -8,6 +8,8 @@ import 'package:star_arrow_escape/contracts/game_contracts.dart';
 
 import 'arrow_component.dart';
 import 'constellation_glow_layer.dart';
+import 'escape_particle_burst.dart';
+import 'starfield_layer.dart';
 import 'zen_theme.dart';
 
 /// Callback fired when remaining hearts change.
@@ -63,6 +65,10 @@ class BoardGridComponent extends PositionComponent {
 /// Main Flame 2D OLED Zen constellation puzzle canvas engine.
 ///
 /// Features:
+/// - Subtle parallax starfield backdrop behind the OLED grid.
+/// - 4 calm Zen directional arrow tones for effortless scanning on large boards.
+/// - Live raycast preview laser stopping at the first blocker or extending to
+///   the screen edge, plus delicate luminous particle bursts on escape.
 /// - Smooth pinch-to-zoom and drag-to-pan via [ScaleDetector].
 /// - **NO forced auto-zoom on level start** (preserves calm, user-controlled
 ///   zoom starting at `1.0`).
@@ -73,18 +79,27 @@ class StarPathGame extends FlameGame with ScaleDetector {
   StarPathGame({
     required this.controller,
     this.cellSize = ZenTheme.defaultCellSize,
+    this.adaptiveCellSize = true,
     this.onLevelComplete,
     this.onHeartsChanged,
     this.onArrowEscaped,
     this.onLevelFailed,
     this.onBlockedTap,
-  });
+  }) : _effectiveCellSize = cellSize;
 
   /// Core gameplay session controller (injected via shared contract).
   final IGameSessionController controller;
 
-  /// Logical grid cell size in world units.
+  /// Base/fallback logical grid cell size in world units.
   final double cellSize;
+
+  /// Whether cell size automatically adapts to viewport size and mask bounds.
+  final bool adaptiveCellSize;
+
+  double _effectiveCellSize;
+
+  /// Effective logical grid cell size currently rendered on the board.
+  double get effectiveCellSize => _effectiveCellSize;
 
   /// Fired when the final arrow escapes and the constellation is complete.
   final VoidCallback? onLevelComplete;
@@ -104,6 +119,7 @@ class StarPathGame extends FlameGame with ScaleDetector {
   final PositionComponent _boardRoot = PositionComponent();
   final Map<String, ArrowComponent> _activeArrows = <String, ArrowComponent>{};
 
+  StarfieldBackgroundComponent? _starfieldLayer;
   BoardGridComponent? _gridComponent;
   ConstellationGlowLayer? _constellationGlowLayer;
 
@@ -125,6 +141,10 @@ class StarPathGame extends FlameGame with ScaleDetector {
   /// Number of currently un-cleared, visually blocking arrows on the board.
   int get activeArrowCount => _activeArrows.length;
 
+  /// Number of luminous escape particle bursts currently animating.
+  int get activeBurstCount =>
+      _boardRoot.children.whereType<EscapeParticleBurstComponent>().length;
+
   /// Whether the active level has been completed.
   bool get isLevelCompleted => _isLevelCompleted;
 
@@ -143,6 +163,9 @@ class StarPathGame extends FlameGame with ScaleDetector {
   /// Current target camera center position in world coordinates.
   Vector2 get targetCameraPosition => _targetCameraPosition.clone();
 
+  /// Active parallax starfield backdrop layer, if loaded.
+  StarfieldBackgroundComponent? get starfieldLayer => _starfieldLayer;
+
   /// Active [ConstellationGlowLayer] for the current level, if loaded.
   ConstellationGlowLayer? get constellationGlowLayer => _constellationGlowLayer;
 
@@ -155,6 +178,61 @@ class StarPathGame extends FlameGame with ScaleDetector {
   @override
   Color backgroundColor() => ZenTheme.background;
 
+  /// Computes a responsive logical cell size so any [mask] fits comfortably
+  /// inside the safe playable area between the top and bottom HUD on phones,
+  /// tablets, and desktop screens — without forcing camera zoom.
+  static double computeAdaptiveCellSize({
+    required Vector2 viewportSize,
+    required ShapeMask mask,
+    double fallbackCellSize = ZenTheme.defaultCellSize,
+  }) {
+    if (viewportSize.x <= 0 ||
+        viewportSize.y <= 0 ||
+        mask.width <= 0 ||
+        mask.height <= 0) {
+      return fallbackCellSize;
+    }
+
+    final horizontalPadding = (viewportSize.x * 0.06).clamp(20.0, 64.0);
+    final verticalReserved = (viewportSize.y * 0.30).clamp(210.0, 290.0);
+    final availableWidth = math.max(120.0, viewportSize.x - horizontalPadding);
+    final availableHeight = math.max(120.0, viewportSize.y - verticalReserved);
+
+    final fitSize = math.min(
+      availableWidth / mask.width,
+      availableHeight / mask.height,
+    );
+    final comfortCap = (viewportSize.x / 7.4).clamp(
+      ZenTheme.defaultCellSize,
+      ZenTheme.maxCellSize,
+    );
+
+    return fitSize.clamp(ZenTheme.minCellSize, comfortCap).toDouble();
+  }
+
+  double _resolveCellSize(ShapeMask mask) {
+    if (!adaptiveCellSize) {
+      return cellSize;
+    }
+    return computeAdaptiveCellSize(
+      viewportSize: size,
+      mask: mask,
+      fallbackCellSize: cellSize,
+    );
+  }
+
+  @override
+  void onGameResize(Vector2 size) {
+    super.onGameResize(size);
+    if (!adaptiveCellSize || !_boardInitialized) {
+      return;
+    }
+    final nextCellSize = _resolveCellSize(controller.currentLevel.mask);
+    if ((nextCellSize - _effectiveCellSize).abs() > 0.5) {
+      _rebuildBoardFromCurrentLevel(resetCameraPosition: false);
+    }
+  }
+
   @override
   Future<void> onLoad() async {
     await super.onLoad();
@@ -164,6 +242,10 @@ class StarPathGame extends FlameGame with ScaleDetector {
     camera.viewfinder.zoom = 1.0;
     _targetZoom = 1.0;
     _targetCameraPosition.setZero();
+
+    final starfield = StarfieldBackgroundComponent();
+    _starfieldLayer = starfield;
+    await camera.backdrop.add(starfield);
 
     await world.add(_boardRoot);
     _boardInitialized = true;
@@ -260,6 +342,97 @@ class StarPathGame extends FlameGame with ScaleDetector {
     _targetCameraPosition.setZero();
   }
 
+  /// Computes the preview laser raycast for [tile], stopping at the front edge
+  /// of the closest blocking arrow or extending all the way to the viewport
+  /// edge when the escape lane is clear.
+  PreviewRayHit computePreviewRay(ArrowTile tile) {
+    int? minBlockingSteps;
+    final pos = tile.position;
+
+    for (final otherComponent in _activeArrows.values) {
+      if (!otherComponent.isVisuallyBlocking) {
+        continue;
+      }
+      final otherTile = otherComponent.tile;
+      if (otherTile.id == tile.id) {
+        continue;
+      }
+
+      final otherPos = otherTile.position;
+      final int? steps = switch (tile.direction) {
+        ArrowDirection.up =>
+          otherPos.x == pos.x && otherPos.y < pos.y ? pos.y - otherPos.y : null,
+        ArrowDirection.down =>
+          otherPos.x == pos.x && otherPos.y > pos.y ? otherPos.y - pos.y : null,
+        ArrowDirection.left =>
+          otherPos.y == pos.y && otherPos.x < pos.x ? pos.x - otherPos.x : null,
+        ArrowDirection.right =>
+          otherPos.y == pos.y && otherPos.x > pos.x ? otherPos.x - pos.x : null,
+      };
+
+      if (steps != null &&
+          (minBlockingSteps == null || steps < minBlockingSteps)) {
+        minBlockingSteps = steps;
+      }
+    }
+
+    if (minBlockingSteps != null) {
+      // Stop right at the facing edge of the blocking tile.
+      final hitDistance = math.max(
+        _effectiveCellSize * 0.48,
+        (minBlockingSteps - 0.42) * _effectiveCellSize,
+      );
+      return PreviewRayHit(distance: hitDistance, isBlocked: true);
+    }
+
+    return PreviewRayHit(
+      distance: _distanceToScreenEdge(tile),
+      isBlocked: false,
+    );
+  }
+
+  double _distanceToScreenEdge(ArrowTile tile) {
+    final mask = controller.currentLevel.mask;
+    final boardSpan = math.max(mask.width, mask.height) * _effectiveCellSize;
+    final component = _activeArrows[tile.id];
+
+    if (component == null || size.x <= 0 || size.y <= 0) {
+      return boardSpan + _effectiveCellSize * 3.0;
+    }
+
+    final zoom = camera.viewfinder.zoom.clamp(
+      ZenTheme.minZoom,
+      ZenTheme.maxZoom,
+    );
+    final halfViewW = (size.x * 0.5) / zoom;
+    final halfViewH = (size.y * 0.5) / zoom;
+    final camPos = camera.viewfinder.position;
+    final worldPos = component.position;
+
+    final rawEdgeDistance = switch (tile.direction) {
+      ArrowDirection.up => worldPos.y - (camPos.y - halfViewH),
+      ArrowDirection.down => (camPos.y + halfViewH) - worldPos.y,
+      ArrowDirection.left => worldPos.x - (camPos.x - halfViewW),
+      ArrowDirection.right => (camPos.x + halfViewW) - worldPos.x,
+    };
+
+    return math.max(
+      _effectiveCellSize * 1.5,
+      rawEdgeDistance + _effectiveCellSize,
+    );
+  }
+
+  void _spawnEscapeBurst(ArrowComponent component, {required Color color}) {
+    final burst = EscapeParticleBurstComponent(
+      origin: component.position,
+      direction: component.tile.direction,
+      accentColor: color,
+      cellSize: _effectiveCellSize,
+      priority: 15,
+    );
+    _boardRoot.add(burst);
+  }
+
   /// Processes a confirmed tap on [arrowId] (invoked by [ArrowComponent] on
   /// tap-up within forgiveness radius, and directly callable in tests).
   TapResult handleArrowTap(String arrowId) {
@@ -290,7 +463,13 @@ class StarPathGame extends FlameGame with ScaleDetector {
         // Simultaneous safe release: remove from active map immediately so
         // adjacent/behind arrows can be tapped while this arrow glides off.
         _activeArrows.remove(arrowId);
-        component?.triggerEscape(travelDistance: _escapeTravelDistance());
+        if (component != null) {
+          _spawnEscapeBurst(
+            component,
+            color: ZenTheme.arrowColorFor(component.tile.direction),
+          );
+          component.triggerEscape(travelDistance: _escapeTravelDistance());
+        }
         onArrowEscaped?.call(_comboCount);
 
         if (result.levelCompleted) {
@@ -334,7 +513,10 @@ class StarPathGame extends FlameGame with ScaleDetector {
     clearHint();
     _comboCount += 1;
     final component = _activeArrows.remove(arrowId);
-    component?.triggerStarBreak();
+    if (component != null) {
+      _spawnEscapeBurst(component, color: ZenTheme.starlightAmber);
+      component.triggerStarBreak();
+    }
     onArrowEscaped?.call(_comboCount);
 
     final completed = controller.currentLevel.arrows.every((a) => a.isCleared);
@@ -377,10 +559,11 @@ class StarPathGame extends FlameGame with ScaleDetector {
 
     final level = controller.currentLevel;
     final mask = level.mask;
+    _effectiveCellSize = _resolveCellSize(mask);
     _lastReportedHearts = controller.hearts;
 
-    final boardWidth = mask.width * cellSize;
-    final boardHeight = mask.height * cellSize;
+    final boardWidth = mask.width * _effectiveCellSize;
+    final boardHeight = mask.height * _effectiveCellSize;
     final boardTopLeft = Vector2(-boardWidth * 0.5, -boardHeight * 0.5);
 
     if (resetCameraPosition) {
@@ -390,7 +573,7 @@ class StarPathGame extends FlameGame with ScaleDetector {
 
     final grid = BoardGridComponent(
       mask: mask,
-      cellSize: cellSize,
+      cellSize: _effectiveCellSize,
       position: boardTopLeft,
       priority: 0,
     );
@@ -399,14 +582,15 @@ class StarPathGame extends FlameGame with ScaleDetector {
 
     final glowLayer = ConstellationGlowLayer(
       mask: mask,
-      cellSize: cellSize,
+      cellSize: _effectiveCellSize,
       position: boardTopLeft,
       priority: 20,
     );
     _constellationGlowLayer = glowLayer;
     _boardRoot.add(glowLayer);
 
-    final previewLength = math.max(boardWidth, boardHeight) + cellSize * 2.0;
+    final previewLength =
+        math.max(boardWidth, boardHeight) + _effectiveCellSize * 2.0;
 
     for (final tile in level.arrows) {
       if (tile.isCleared) {
@@ -414,15 +598,16 @@ class StarPathGame extends FlameGame with ScaleDetector {
       }
 
       final centerPos = Vector2(
-        boardTopLeft.x + (tile.position.x + 0.5) * cellSize,
-        boardTopLeft.y + (tile.position.y + 0.5) * cellSize,
+        boardTopLeft.x + (tile.position.x + 0.5) * _effectiveCellSize,
+        boardTopLeft.y + (tile.position.y + 0.5) * _effectiveCellSize,
       );
 
       final arrowComponent = ArrowComponent(
         tile: tile,
-        cellSize: cellSize,
+        cellSize: _effectiveCellSize,
         basePosition: centerPos,
         previewLaserLength: previewLength,
+        resolvePreviewRay: computePreviewRay,
         onTapConfirmed: handleArrowTap,
         canAcceptTap: () => !_isLevelCompleted && !_isLevelFailed,
         onPreviewStarted: _cancelOtherArrowPreviews,
@@ -461,14 +646,16 @@ class StarPathGame extends FlameGame with ScaleDetector {
 
   double _escapeTravelDistance() {
     final mask = controller.currentLevel.mask;
-    final boardSpan = math.max(mask.width, mask.height) * cellSize;
-    return boardSpan + cellSize * 3.5;
+    final boardSpan = math.max(mask.width, mask.height) * _effectiveCellSize;
+    return boardSpan + _effectiveCellSize * 3.5;
   }
 
   Vector2 _clampCameraPosition(Vector2 rawPosition) {
     final mask = controller.currentLevel.mask;
-    final maxPanX = (mask.width * cellSize) * 0.65 + cellSize * 2.0;
-    final maxPanY = (mask.height * cellSize) * 0.65 + cellSize * 2.0;
+    final maxPanX =
+        (mask.width * _effectiveCellSize) * 0.65 + _effectiveCellSize * 2.0;
+    final maxPanY =
+        (mask.height * _effectiveCellSize) * 0.65 + _effectiveCellSize * 2.0;
     return Vector2(
       rawPosition.x.clamp(-maxPanX, maxPanX).toDouble(),
       rawPosition.y.clamp(-maxPanY, maxPanY).toDouble(),

@@ -10,6 +10,9 @@ class LevelCompleteSheet extends StatelessWidget {
   final int levelNumber;
   final int heartsRemaining;
   final int maxHearts;
+  final int? clearDurationSeconds;
+  final int? remainingSeconds;
+  final String? playerName;
   final bool isZenPassActive;
   final VoidCallback onNextLevel;
   final VoidCallback? onRemoveAds;
@@ -21,6 +24,9 @@ class LevelCompleteSheet extends StatelessWidget {
     required this.levelNumber,
     this.heartsRemaining = 3,
     this.maxHearts = 3,
+    this.clearDurationSeconds,
+    this.remainingSeconds,
+    this.playerName,
     required this.isZenPassActive,
     required this.onNextLevel,
     this.onRemoveAds,
@@ -36,6 +42,9 @@ class LevelCompleteSheet extends StatelessWidget {
     required int levelNumber,
     int heartsRemaining = 3,
     int maxHearts = 3,
+    int? clearDurationSeconds,
+    int? remainingSeconds,
+    String? playerName,
     required bool isZenPassActive,
     required VoidCallback onNextLevel,
     VoidCallback? onRemoveAds,
@@ -52,12 +61,22 @@ class LevelCompleteSheet extends StatelessWidget {
         levelNumber: levelNumber,
         heartsRemaining: heartsRemaining,
         maxHearts: maxHearts,
+        clearDurationSeconds: clearDurationSeconds,
+        remainingSeconds: remainingSeconds,
+        playerName: playerName,
         isZenPassActive: isZenPassActive,
         onNextLevel: onNextLevel,
         onRemoveAds: onRemoveAds,
         purchaseService: purchaseService,
       ),
     );
+  }
+
+  static String _formatTime(int seconds) {
+    final int clamped = seconds < 0 ? 0 : seconds;
+    final int mins = clamped ~/ 60;
+    final int secs = clamped % 60;
+    return '${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
   }
 
   void _handleRemoveAds() {
@@ -169,6 +188,30 @@ class LevelCompleteSheet extends StatelessWidget {
                   );
                 }),
               ),
+              if (playerName != null && playerName!.trim().isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  'Stellar drift, ${playerName!.trim()}!',
+                  style: const TextStyle(
+                    color: ZenUiColors.starlightGold,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+              if (clearDurationSeconds != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  remainingSeconds != null
+                      ? 'Cleared in ${_formatTime(clearDurationSeconds!)} • ${_formatTime(remainingSeconds!)} left'
+                      : 'Cleared in ${_formatTime(clearDurationSeconds!)}',
+                  style: const TextStyle(
+                    color: ZenUiColors.skyCyan,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               Text(
                 mask.title,

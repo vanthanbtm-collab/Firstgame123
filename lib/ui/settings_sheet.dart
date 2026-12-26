@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:star_arrow_escape/contracts/game_contracts.dart';
+import 'package:star_arrow_escape/ui/pilot_name_dialog.dart';
 import 'package:star_arrow_escape/ui/zen_ui_theme.dart';
 
 /// Dark translucent Zen Settings bottom sheet.
@@ -11,6 +12,8 @@ class SettingsSheet extends StatefulWidget {
   final bool soundEnabled;
   final bool hapticsEnabled;
   final bool isZenPassActive;
+  final String? playerName;
+  final ValueChanged<String>? onPlayerNameChanged;
   final ValueChanged<bool> onSoundChanged;
   final ValueChanged<bool> onHapticsChanged;
   final IPurchaseService? purchaseService;
@@ -24,17 +27,20 @@ class SettingsSheet extends StatefulWidget {
     required this.soundEnabled,
     required this.hapticsEnabled,
     this.isZenPassActive = false,
+    this.playerName,
+    this.onPlayerNameChanged,
     required this.onSoundChanged,
     required this.onHapticsChanged,
     this.purchaseService,
     this.onPurchaseZenPass,
     this.onRestorePurchases,
     this.onOpenPrivacyPolicy,
-    this.privacyPolicyUrl = 'https://zenstudio.example.com/starpath/privacy',
+    this.privacyPolicyUrl = 'https://cosmodrift.example.com/privacy',
   });
 
   static const Key soundSwitchKey = Key('settings_sound_switch');
   static const Key hapticsSwitchKey = Key('settings_haptics_switch');
+  static const Key editNameButtonKey = Key('settings_edit_name_button');
   static const Key zenPassButtonKey = Key('settings_zen_pass_button');
   static const Key restorePurchasesButtonKey = Key(
     'settings_restore_purchases_button',
@@ -48,13 +54,15 @@ class SettingsSheet extends StatefulWidget {
     required bool soundEnabled,
     required bool hapticsEnabled,
     bool isZenPassActive = false,
+    String? playerName,
+    ValueChanged<String>? onPlayerNameChanged,
     required ValueChanged<bool> onSoundChanged,
     required ValueChanged<bool> onHapticsChanged,
     IPurchaseService? purchaseService,
     Future<bool> Function()? onPurchaseZenPass,
     Future<bool> Function()? onRestorePurchases,
     VoidCallback? onOpenPrivacyPolicy,
-    String privacyPolicyUrl = 'https://zenstudio.example.com/starpath/privacy',
+    String privacyPolicyUrl = 'https://cosmodrift.example.com/privacy',
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -64,6 +72,8 @@ class SettingsSheet extends StatefulWidget {
         soundEnabled: soundEnabled,
         hapticsEnabled: hapticsEnabled,
         isZenPassActive: isZenPassActive,
+        playerName: playerName,
+        onPlayerNameChanged: onPlayerNameChanged,
         onSoundChanged: onSoundChanged,
         onHapticsChanged: onHapticsChanged,
         purchaseService: purchaseService,
@@ -83,6 +93,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
   late bool _soundEnabled;
   late bool _hapticsEnabled;
   late bool _isZenPassActive;
+  String? _playerName;
   bool _isBusy = false;
   String? _feedbackMessage;
   bool _feedbackIsError = false;
@@ -92,9 +103,22 @@ class _SettingsSheetState extends State<SettingsSheet> {
     super.initState();
     _soundEnabled = widget.soundEnabled;
     _hapticsEnabled = widget.hapticsEnabled;
+    _playerName = widget.playerName;
     _isZenPassActive =
         widget.isZenPassActive ||
         (widget.purchaseService?.isZenPassActive ?? false);
+  }
+
+  Future<void> _handleEditName() async {
+    final String? updated = await PilotNameDialog.show(
+      context,
+      initialName: _playerName,
+      isFirstTime: false,
+    );
+    if (!mounted || updated == null || updated.trim().isEmpty) return;
+    final String trimmed = updated.trim();
+    setState(() => _playerName = trimmed);
+    widget.onPlayerNameChanged?.call(trimmed);
   }
 
   Future<void> _handlePurchaseZenPass() async {
@@ -194,7 +218,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
           style: TextStyle(color: ZenUiColors.textPrimary),
         ),
         content: Text(
-          'StarPath Privacy Policy is hosted at:\n\n${widget.privacyPolicyUrl}',
+          'CosmoDrift: Arrow Rush Privacy Policy is hosted at:\n\n${widget.privacyPolicyUrl}',
           style: const TextStyle(color: ZenUiColors.textSecondary, height: 1.4),
         ),
         actions: [
@@ -268,6 +292,81 @@ class _SettingsSheetState extends State<SettingsSheet> {
                 ],
               ),
               const SizedBox(height: 10),
+              if (widget.onPlayerNameChanged != null) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 11,
+                  ),
+                  decoration: BoxDecoration(
+                    color: ZenUiColors.surfaceElevated.withValues(alpha: 0.72),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: ZenUiColors.borderSubtle),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(9),
+                        decoration: BoxDecoration(
+                          color: ZenUiColors.starlightGoldSoft,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.person_rounded,
+                          size: 19,
+                          color: ZenUiColors.starlightGold,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Pilot Callsign',
+                              style: TextStyle(
+                                color: ZenUiColors.textSecondary,
+                                fontSize: 11,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              (_playerName != null && _playerName!.isNotEmpty)
+                                  ? _playerName!
+                                  : PilotNameDialog.defaultFallbackName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: ZenUiColors.textPrimary,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      TextButton.icon(
+                        key: SettingsSheet.editNameButtonKey,
+                        onPressed: _handleEditName,
+                        icon: const Icon(
+                          Icons.edit_rounded,
+                          size: 15,
+                          color: ZenUiColors.skyCyan,
+                        ),
+                        label: const Text(
+                          'Edit',
+                          style: TextStyle(
+                            color: ZenUiColors.skyCyan,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
               _SettingsToggleTile(
                 icon: Icons.volume_up_rounded,
                 title: 'Sound',

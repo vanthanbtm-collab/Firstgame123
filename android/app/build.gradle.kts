@@ -15,8 +15,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.zenstudio.star_arrow_escape"
+        applicationId = "com.cosmodrift.arrow_rush"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -27,6 +26,11 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Safe Google Test App ID fallback for debug/dev builds; override with
+        // -PADMOB_ANDROID_APP_ID=ca-app-pub-... for production store builds.
+        manifestPlaceholders["ADMOB_ANDROID_APP_ID"] =
+            (project.findProperty("ADMOB_ANDROID_APP_ID") as String?)
+                ?: "ca-app-pub-3940256099942544~3347511713"
     }
 
     buildTypes {

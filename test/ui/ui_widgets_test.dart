@@ -545,6 +545,8 @@ void main() {
             maskTitle: 'Cassiopeia Constellation',
             hearts: 3,
             undoCharges: 3,
+            remainingSeconds: 135,
+            totalSeconds: 150,
             isStarBreakMode: true,
             onUndo: () {},
             onSmartHint: () {},
@@ -558,9 +560,58 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
+      expect(find.text('02:15'), findsOneWidget);
+      expect(find.byKey(ZenHudOverlay.timerBarKey), findsOneWidget);
       expect(find.text('Undo'), findsOneWidget);
       expect(find.text('Smart Hint'), findsOneWidget);
       expect(find.text('Star Break'), findsOneWidget);
     });
+
+    testWidgets(
+      'ZenHudOverlay constrains top and bottom bars to maxWidth 480 on wide Web/iPad screens',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1280, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          _wrapApp(
+            ZenHudOverlay(
+              levelNumber: 7,
+              maskTitle: 'Orion',
+              hearts: 3,
+              undoCharges: 3,
+              onUndo: () {},
+              onSmartHint: () {},
+              onToggleStarBreak: () {},
+              onOpenSettings: () {},
+              onOpenStarAtlas: () {},
+              onOpenDaily: () {},
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final Rect settingsRect = tester.getRect(
+          find.byKey(ZenHudOverlay.settingsButtonKey),
+        );
+        final Rect starAtlasRect = tester.getRect(
+          find.byKey(ZenHudOverlay.starAtlasButtonKey),
+        );
+        final Rect undoRect = tester.getRect(
+          find.byKey(ZenHudOverlay.undoButtonKey),
+        );
+        final Rect starBreakRect = tester.getRect(
+          find.byKey(ZenHudOverlay.starBreakButtonKey),
+        );
+
+        // Settings gear sits immediately to the right of Star Atlas.
+        expect(settingsRect.left, greaterThan(starAtlasRect.right));
+        // Bottom action bar stays within 480px centered width on wide screens.
+        expect(starBreakRect.right - undoRect.left, closeTo(480.0, 0.01));
+        expect(settingsRect.right, lessThanOrEqualTo((1280 + 480) / 2 + 1));
+      },
+    );
   });
 }

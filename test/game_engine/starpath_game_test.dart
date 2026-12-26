@@ -283,6 +283,20 @@ void main() {
       expect(ZenTheme.starlightAmber, const Color(0xFFFCD34D));
       expect(ZenTheme.blockedCoral, const Color(0xFFF87171));
     });
+
+    test('defines 4 distinct calm Zen directional colors', () {
+      final colors = <Color>{
+        ZenTheme.arrowColorFor(ArrowDirection.up),
+        ZenTheme.arrowColorFor(ArrowDirection.down),
+        ZenTheme.arrowColorFor(ArrowDirection.left),
+        ZenTheme.arrowColorFor(ArrowDirection.right),
+      };
+      expect(colors.length, 4);
+      expect(ZenTheme.arrowColorFor(ArrowDirection.up), ZenTheme.arrowUp);
+      expect(ZenTheme.arrowColorFor(ArrowDirection.down), ZenTheme.arrowDown);
+      expect(ZenTheme.arrowColorFor(ArrowDirection.left), ZenTheme.arrowLeft);
+      expect(ZenTheme.arrowColorFor(ArrowDirection.right), ZenTheme.arrowRight);
+    });
   });
 
   group('StarPathGame board & lifecycle', () {
@@ -734,5 +748,90 @@ void main() {
         expect(game.activeArrowCount, 3);
       },
     );
+  });
+
+  group('Visual Polish: Starfield, Raycast Laser & Escape Particles', () {
+    testWidgets(
+      'mounts subtle parallax starfield, raycasts blocked vs clear preview '
+      'lasers, and spawns self-cleaning particle bursts on escape',
+      (tester) async {
+        final controller = _FakeGameSessionController(_buildSampleLevel());
+        final game = StarPathGame(controller: controller);
+        await _pumpGame(tester, game);
+
+        // 1. Subtle parallax starfield mounted in camera backdrop.
+        expect(game.starfieldLayer, isNotNull);
+        expect(game.starfieldLayer!.isMounted, isTrue);
+        expect(game.starfieldLayer!.starCount, greaterThan(0));
+
+        // 2. Raycast preview laser stops at first blocker for blocked arrow a1
+        //    and extends to screen edge for clear arrow a3.
+        final a1 = game.arrowById('a1')!;
+        final a3 = game.arrowById('a3')!;
+        expect(a1.resolvedStrokeColor, ZenTheme.arrowRight);
+        expect(game.arrowById('a4')!.resolvedStrokeColor, ZenTheme.arrowUp);
+
+        final blockedRay = game.computePreviewRay(a1.tile);
+        final clearRay = game.computePreviewRay(a3.tile);
+        expect(blockedRay.isBlocked, isTrue);
+        expect(clearRay.isBlocked, isFalse);
+        expect(clearRay.distance, greaterThan(blockedRay.distance));
+
+        // Render both blocked and clear laser previews cleanly.
+        a1.onTapDown(
+          TapDownEvent(
+            11,
+            game,
+            TapDownDetails(globalPosition: const Offset(150, 400)),
+          ),
+        );
+        expect(a1.currentPreviewRay?.isBlocked, isTrue);
+        await tester.pump(const Duration(milliseconds: 16));
+        a1.onTapCancel(TapCancelEvent(11));
+
+        a3.onTapDown(
+          TapDownEvent(
+            12,
+            game,
+            TapDownDetails(globalPosition: const Offset(250, 400)),
+          ),
+        );
+        expect(a3.currentPreviewRay?.isBlocked, isFalse);
+        await tester.pump(const Duration(milliseconds: 16));
+        a3.onTapCancel(TapCancelEvent(12));
+
+        // 3. Escaping arrow spawns a luminous particle burst that cleans itself up.
+        expect(game.activeBurstCount, 0);
+        game.handleArrowTap('a3');
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(game.activeBurstCount, 1);
+
+        // Advance beyond escapeBurstDuration -> burst removes itself cleanly.
+        for (int i = 0; i < 6; i++) {
+          game.update(0.10);
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(game.activeBurstCount, 0);
+      },
+    );
+
+    test('computeAdaptiveCellSize scales arrows smoothly for compact phones vs wide tablets', () {
+      final wideMask = _buildSampleLevel(width: 9, height: 7).mask;
+      final phoneCell = StarPathGame.computeAdaptiveCellSize(
+        viewportSize: Vector2(360, 792),
+        mask: wideMask,
+      );
+      final desktopCell = StarPathGame.computeAdaptiveCellSize(
+        viewportSize: Vector2(1280, 800),
+        mask: wideMask,
+      );
+
+      // 9 columns fit inside 360dp phone without horizontal clipping.
+      expect(phoneCell * wideMask.width, lessThan(360.0));
+      expect(phoneCell, greaterThanOrEqualTo(ZenTheme.minCellSize));
+      // Desktop/tablet scales larger up to maxCellSize.
+      expect(desktopCell, greaterThan(phoneCell));
+      expect(desktopCell, lessThanOrEqualTo(ZenTheme.maxCellSize));
+    });
   });
 }

@@ -7,12 +7,25 @@ import 'package:star_arrow_escape/contracts/game_contracts.dart';
 
 import 'zen_theme.dart';
 
+/// Result of raycasting an arrow's directional preview laser.
+class PreviewRayHit {
+  const PreviewRayHit({required this.distance, required this.isBlocked});
+
+  /// Distance in world units from the arrow's center to either the front edge
+  /// of the first blocking arrow or the visible edge of the viewport.
+  final double distance;
+
+  /// Whether another active arrow currently blocks this ray.
+  final bool isBlocked;
+}
+
 /// Custom Flame [PositionComponent] rendering a sleek, resolution-independent
 /// rounded vector arrow on the OLED Zen board.
 ///
 /// Implements **Zero Accidental Tap UX**:
-/// - On tap-down: highlights the arrow and renders a subtle dashed directional
-///   laser preview along its facing direction.
+/// - On tap-down: highlights the arrow and renders a soft dashed directional
+///   laser ray extending precisely to the first blocking arrow (with a soft
+///   impact marker) or all the way to the viewport edge if clear.
 /// - On tap-up: invokes [onTapConfirmed] ONLY if the pointer stayed within
 ///   [forgivenessRadius] of the tap-down point and was not cancelled by a pan
 ///   or pinch gesture.
@@ -26,6 +39,7 @@ class ArrowComponent extends PositionComponent with TapCallbacks {
     required Vector2 basePosition,
     required this.onTapConfirmed,
     this.previewLaserLength = 240.0,
+    this.resolvePreviewRay,
     this.forgivenessRadius = ZenTheme.tapForgivenessRadius,
     this.canAcceptTap,
     this.onPreviewStarted,
@@ -47,8 +61,13 @@ class ArrowComponent extends PositionComponent with TapCallbacks {
   /// Callback fired ONLY on confirmed tap-up within [forgivenessRadius].
   final void Function(String arrowId) onTapConfirmed;
 
-  /// Length (in world units) of the dashed directional preview laser.
+  /// Fallback length (in world units) of the dashed directional preview laser
+  /// when [resolvePreviewRay] is not provided.
   final double previewLaserLength;
+
+  /// Optional live raycast resolver returning the exact distance to the first
+  /// blocking arrow or to the viewport edge.
+  final PreviewRayHit Function(ArrowTile tile)? resolvePreviewRay;
 
   /// Maximum pointer drift (in canvas pixels) allowed between tap-down and
   /// tap-up to still count as an intentional tap.
@@ -68,6 +87,7 @@ class ArrowComponent extends PositionComponent with TapCallbacks {
 
   int? _activePointerId;
   Vector2? _tapDownCanvasPosition;
+  PreviewRayHit? _activePreviewRay;
 
   bool _isPressed = false;
   bool _isHinted = false;
@@ -92,6 +112,12 @@ class ArrowComponent extends PositionComponent with TapCallbacks {
   /// Whether the user is currently holding down on this arrow and seeing the
   /// dashed directional laser preview.
   bool get isPreviewing => _isPressed;
+
+  /// Latest raycast hit computed while previewing this arrow, if any.
+  PreviewRayHit? get currentPreviewRay => _activePreviewRay;
+
+  /// Current resolved directional/state stroke color for this arrow.
+  Color get resolvedStrokeColor => _resolveStrokeColor();
 
   /// Whether this arrow is currently running its 220ms cubic-out exit slide.
   bool get isEscaping => _isEscaping;
@@ -160,6 +186,7 @@ class ArrowComponent extends PositionComponent with TapCallbacks {
     _isPressed = false;
     _activePointerId = null;
     _tapDownCanvasPosition = null;
+    _activePreviewRay = null;
   }
 
   /// Starts the 220ms cubic-out slide-off animation along [tile.direction].
@@ -212,6 +239,14 @@ class ArrowComponent extends PositionComponent with TapCallbacks {
     position.setFrom(_basePosition);
   }
 
+  PreviewRayHit _computeCurrentPreviewRay() {
+    final resolver = resolvePreviewRay;
+    if (resolver != null) {
+      return resolver(tile);
+    }
+    return PreviewRayHit(distance: previewLaserLength, isBlocked: false);
+  }
+
   @override
   bool containsLocalPoint(Vector2 point) {
     if (!isVisuallyBlocking) {
@@ -228,6 +263,7 @@ class ArrowComponent extends PositionComponent with TapCallbacks {
     _activePointerId = event.pointerId;
     _tapDownCanvasPosition = event.canvasPosition.clone();
     _isPressed = true;
+    _activePreviewRay = _computeCurrentPreviewRay();
     onPreviewStarted?.call(tile.id);
   }
 
@@ -333,12 +369,14 @@ class ArrowComponent extends PositionComponent with TapCallbacks {
     canvas.save();
     canvas.translate(half, half);
 
-    // Subtle dashed directional laser preview rendered on tap-down before
-    // lifting the finger.
+    // Subtle directional laser preview rendered on tap-down all the way to the
+    // first blocking arrow (with impact marker) or off to the viewport edge.
     if (_isPressed && isVisuallyBlocking) {
+      final ray = _computeCurrentPreviewRay();
+      _activePreviewRay = ray;
       canvas.save();
       canvas.rotate(angle);
-      _renderPreviewLaser(canvas, baseStrokeColor);
+      _renderPreviewLaser(canvas, baseStrokeColor, ray);
       canvas.restore();
     }
 
@@ -370,11 +408,11 @@ class ArrowComponent extends PositionComponent with TapCallbacks {
   }
 
   Color _resolveStrokeColor() {
-    Color color = ZenTheme.activeArrow;
+    Color color = ZenTheme.arrowColorFor(tile.direction);
     if (_isStarBreaking || _isHinted || _isStarBreakTargeted) {
       color = ZenTheme.starlightAmber;
     } else if (_isPressed) {
-      color = ZenTheme.activeArrowPressed;
+      color = ZenTheme.arrowPressedColorFor(tile.direction);
     }
 
     if (_coralPulse > 0.0) {
@@ -398,7 +436,7 @@ class ArrowComponent extends PositionComponent with TapCallbacks {
         : _coralPulse > 0.0
         ? 0.30 * _coralPulse
         : _isHinted
-        ? 0.14 + 0.16 * hintPulse
+        ? 0.16 + 0.18 * hintPulse
         : _isStarBreakTargeted
         ? 0.16
         : 0.0;
@@ -411,25 +449,45 @@ class ArrowComponent extends PositionComponent with TapCallbacks {
     }
 
     final fillPaint = Paint()
-      ..color = ZenTheme.arrowTileSurface.withValues(alpha: 0.86 * _opacity)
+      ..color = ZenTheme.arrowTileSurface.withValues(alpha: 0.88 * _opacity)
       ..style = PaintingStyle.fill;
     canvas.drawRRect(rrect, fillPaint);
 
-    final borderColor = (_isPressed || _isHinted || _coralPulse > 0.0)
-        ? accentColor.withValues(alpha: 0.72 * _opacity)
-        : ZenTheme.arrowTileBorder.withValues(alpha: 0.50 * _opacity);
+    // Subtle directional tint on the idle border aids fast scanning on large boards.
+    final isEmphasized = _isPressed || _isHinted || _coralPulse > 0.0;
+    final idleTint =
+        Color.lerp(ZenTheme.arrowTileBorder, accentColor, 0.28) ??
+        ZenTheme.arrowTileBorder;
+    final borderColor = isEmphasized
+        ? accentColor.withValues(alpha: 0.78 * _opacity)
+        : idleTint.withValues(alpha: 0.56 * _opacity);
     final borderPaint = Paint()
       ..color = borderColor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = (_isPressed || _isHinted || _coralPulse > 0.0)
-          ? 1.5
-          : 1.0;
+      ..strokeWidth = isEmphasized ? 1.5 : 1.0;
     canvas.drawRRect(rrect, borderPaint);
   }
 
-  void _renderPreviewLaser(Canvas canvas, Color laserColor) {
-    final startX = cellSize * 0.44;
-    final endX = math.max(startX + cellSize, previewLaserLength);
+  void _renderPreviewLaser(Canvas canvas, Color baseColor, PreviewRayHit ray) {
+    final startX = cellSize * 0.42;
+    final endX = math.max(startX + cellSize * 0.12, ray.distance);
+    final span = math.max(1.0, endX - startX);
+
+    final laserColor = ray.isBlocked
+        ? (Color.lerp(baseColor, ZenTheme.blockedCoral, 0.45) ?? baseColor)
+        : baseColor;
+
+    // Continuous ultra-soft beam sheen underneath the dashed guide.
+    final beamPaint = Paint()
+      ..shader = Gradient.linear(Offset(startX, 0), Offset(endX, 0), <Color>[
+        laserColor.withValues(alpha: 0.22 * _opacity),
+        laserColor.withValues(alpha: (ray.isBlocked ? 0.16 : 0.03) * _opacity),
+      ])
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = cellSize * 0.13;
+    canvas.drawLine(Offset(startX, 0), Offset(endX, 0), beamPaint);
+
     final dashLength = cellSize * 0.18;
     final gapLength = cellSize * 0.14;
     final step = dashLength + gapLength;
@@ -437,21 +495,23 @@ class ArrowComponent extends PositionComponent with TapCallbacks {
     final glowPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
-      ..strokeWidth = cellSize * 0.11;
+      ..strokeWidth = cellSize * 0.095;
 
     final corePaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
-      ..strokeWidth = cellSize * 0.042;
+      ..strokeWidth = cellSize * 0.038;
 
     double cursor = startX;
     while (cursor < endX) {
       final segEnd = math.min(cursor + dashLength, endX);
-      final progress = ((cursor - startX) / (endX - startX)).clamp(0.0, 1.0);
-      final fade = (1.0 - progress * 0.85) * _opacity;
+      final progress = ((cursor - startX) / span).clamp(0.0, 1.0);
+      final fade =
+          (ray.isBlocked ? 1.0 - progress * 0.25 : 1.0 - progress * 0.80) *
+          _opacity;
 
-      glowPaint.color = laserColor.withValues(alpha: 0.18 * fade);
-      corePaint.color = laserColor.withValues(alpha: 0.65 * fade);
+      glowPaint.color = laserColor.withValues(alpha: 0.22 * fade);
+      corePaint.color = laserColor.withValues(alpha: 0.70 * fade);
 
       final p1 = Offset(cursor, 0);
       final p2 = Offset(segEnd, 0);
@@ -459,6 +519,26 @@ class ArrowComponent extends PositionComponent with TapCallbacks {
       canvas.drawLine(p1, p2, corePaint);
 
       cursor += step;
+    }
+
+    // Subtle impact point glow when the ray hits a blocking arrow.
+    if (ray.isBlocked) {
+      final hitCenter = Offset(endX, 0);
+      final haloPaint = Paint()
+        ..color = ZenTheme.blockedCoral.withValues(alpha: 0.30 * _opacity)
+        ..style = PaintingStyle.fill;
+      canvas.drawCircle(hitCenter, cellSize * 0.14, haloPaint);
+
+      final ringPaint = Paint()
+        ..color = ZenTheme.blockedCoral.withValues(alpha: 0.85 * _opacity)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4;
+      canvas.drawCircle(hitCenter, cellSize * 0.085, ringPaint);
+
+      final dotPaint = Paint()
+        ..color = ZenTheme.starlightCore.withValues(alpha: 0.92 * _opacity)
+        ..style = PaintingStyle.fill;
+      canvas.drawCircle(hitCenter, cellSize * 0.04, dotPaint);
     }
   }
 
